@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AgriHelper — Buyer Dashboard</title>
+  <link rel="stylesheet" href="/static/css/main.css">
+  <style>
+    .listing-card {
+      background: var(--white); border: 1px solid var(--grey-200);
+      border-radius: var(--radius-md); padding: 20px;
+      position: relative; overflow: hidden;
+    }
+    .listing-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0;
+      height: 3px; background: linear-gradient(90deg, var(--wheat-400), var(--wheat-600));
+    }
+    .listing-card h4 { font-family:var(--font-display);font-size:1.05rem;color:var(--green-900);margin-bottom:6px; }
+    .listing-card .meta { display:flex;flex-wrap:wrap;gap:10px;margin:8px 0;font-size:0.82rem;color:var(--grey-600); }
+    .listings-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px; }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="logo">Agri<span>Helper</span></div>
+    <div class="spacer"></div>
+    <div class="user-info">
+      <div class="avatar" id="user-avatar">BY</div>
+      <span id="user-name">Buyer</span>
+      <span class="role-badge" id="user-role">buyer</span>
+      <button class="btn-logout" onclick="Auth.logout()">Logout</button>
+    </div>
+  </header>
+
+  <aside class="sidebar">
+    <div class="nav-section-label">Marketplace</div>
+    <nav>
+      <a href="#" data-nav="listings"><span class="nav-icon">📋</span> My Listings</a>
+      <a href="#" data-nav="messages"><span class="nav-icon">✉️</span> Messages</a>
+    </nav>
+  </aside>
+
+  <main class="main-content">
+
+    <!-- ── My Listings ── -->
+    <section class="page-section" id="section-listings">
+      <div class="page-header">
+        <h1>My Purchase Listings</h1>
+        <p>Post what you want to buy — farmers will see and contact you</p>
+      </div>
+
+      <div class="stats-grid" id="buyer-stats"></div>
+
+      <div style="display:flex;justify-content:flex-end;margin-bottom:16px;">
+        <button class="btn btn-primary" onclick="openModal('listing-modal')">+ New Listing</button>
+      </div>
+
+      <div id="listings-grid" class="listings-grid">
+        <div class="empty-state"><div class="empty-icon">📋</div><p>Loading…</p></div>
+      </div>
+    </section>
+
+    <!-- ── Messages ── -->
+    <section class="page-section" id="section-messages">
+      <div class="page-header">
+        <h1>Messages</h1>
+        <p>Farmers will reach out here after seeing your listings</p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">📥 Inbox</div>
+          <div id="inbox-list"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">📤 Sent</div>
+          <div id="sent-list"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Create / Edit Listing Modal -->
+<div class="modal-backdrop" id="listing-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="listing-modal-title">New Listing</h2>
+      <button class="modal-close" onclick="closeModal('listing-modal')">×</button>
+    </div>
+    <input type="hidden" id="listing-edit-id">
+    <div class="form-row">
+      <div class="form-group"><label>Crop Name *</label><input id="l-crop" class="form-control" placeholder="Rice, Wheat…"></div>
+      <div class="form-group"><label>Variety</label><input id="l-variety" class="form-control" placeholder="Basmati, HD-2967…"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Quantity (kg) *</label><input type="number" id="l-qty" class="form-control" step="0.01" placeholder="e.g. 5000"></div>
+      <div class="form-group"><label>Max Price/kg (₹)</label><input type="number" id="l-price" class="form-control" step="0.01" placeholder="e.g. 35"></div>
+    </div>
+    <div class="form-group"><label>Location</label><input id="l-location" class="form-control" placeholder="City, State"></div>
+    <div class="form-group"><label>Quality Requirements</label><textarea id="l-notes" class="form-control" rows="3" placeholder="Grade A, moisture < 14%, no pesticide residue…"></textarea></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="saveListing()">Save Listing</button>
+  </div>
+</div>
+
+<script src="/static/js/utils.js"></script>
+<script>
+if (!Auth.guard('buyer')) {}
+
+let listings = [];
+
+document.addEventListener('DOMContentLoaded', async () => {
+  populateTopbar();
+  initNav();
+  await Promise.all([loadListings(), loadMessages()]);
+});
+
+// ── Listings ───────────────────────────────────────────────
+async function loadListings() {
+  try {
+    listings = await apiFetch('/api/buyer/listings');
+    renderListings();
+    renderStats();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+function renderStats() {
+  const active = listings.filter(l => l.is_active).length;
+  const totalQty = listings.reduce((s, l) => s + l.quantity_kg, 0);
+  document.getElementById('buyer-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Active Listings</div><div class="stat-value">${active}</div></div>
+    <div class="stat-card wheat"><div class="stat-label">Total Quantity</div><div class="stat-value" style="font-size:1.2rem;">${totalQty.toLocaleString()} kg</div></div>
+    <div class="stat-card info"><div class="stat-label">Total Listings</div><div class="stat-value">${listings.length}</div></div>
+  `;
+}
+
+function renderListings() {
+  const grid = document.getElementById('listings-grid');
+  if (!listings.length) {
+    grid.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><p>No listings yet. Create your first purchase listing!</p></div>';
+    return;
+  }
+  grid.innerHTML = listings.map(l => `
+    <div class="listing-card">
+      <h4>🌾 ${l.crop_name}${l.variety ? ' — ' + l.variety : ''}</h4>
+      <div class="meta">
+        <span>📦 ${l.quantity_kg.toLocaleString()} kg</span>
+        ${l.max_price_per_kg ? `<span>💰 Up to ₹${l.max_price_per_kg}/kg</span>` : ''}
+        ${l.location ? `<span>📍 ${l.location}</span>` : ''}
+      </div>
+      ${l.quality_notes ? `<p style="font-size:0.82rem;color:var(--grey-600);margin-bottom:10px;">${l.quality_notes}</p>` : ''}
+      <div style="display:flex;gap:6px;align-items:center;justify-content:space-between;">
+        <span class="badge ${l.is_active ? 'badge-green' : 'badge-red'}">${l.is_active ? 'Active' : 'Inactive'}</span>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-secondary btn-sm" onclick="editListing(${l.id})">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteListing(${l.id})">Delete</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function openNewListing() {
+  document.getElementById('listing-modal-title').textContent = 'New Listing';
+  document.getElementById('listing-edit-id').value = '';
+  ['l-crop','l-variety','l-qty','l-price','l-location','l-notes'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  openModal('listing-modal');
+}
+
+function editListing(id) {
+  const l = listings.find(x => x.id === id);
+  if (!l) return;
+  document.getElementById('listing-modal-title').textContent = 'Edit Listing';
+  document.getElementById('listing-edit-id').value   = id;
+  document.getElementById('l-crop').value            = l.crop_name;
+  document.getElementById('l-variety').value         = l.variety || '';
+  document.getElementById('l-qty').value             = l.quantity_kg;
+  document.getElementById('l-price').value           = l.max_price_per_kg || '';
+  document.getElementById('l-location').value        = l.location || '';
+  document.getElementById('l-notes').value           = l.quality_notes || '';
+  openModal('listing-modal');
+}
+
+async function saveListing() {
+  const editId = document.getElementById('listing-edit-id').value;
+  const body = {
+    crop_name:        document.getElementById('l-crop').value.trim(),
+    variety:          document.getElementById('l-variety').value.trim() || null,
+    quantity_kg:      parseFloat(document.getElementById('l-qty').value),
+    max_price_per_kg: parseFloat(document.getElementById('l-price').value) || null,
+    location:         document.getElementById('l-location').value.trim() || null,
+    quality_notes:    document.getElementById('l-notes').value.trim() || null,
+  };
+
+  try {
+    if (editId) {
+      await apiFetch('/api/buyer/listings/' + editId, { method: 'PATCH', body: JSON.stringify(body) });
+      showToast('Listing updated!');
+    } else {
+      await apiFetch('/api/buyer/listings', { method: 'POST', body: JSON.stringify(body) });
+      showToast('Listing created!');
+    }
+    closeModal('listing-modal');
+    await loadListings();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+async function deleteListing(id) {
+  if (!confirm('Delete this listing? Farmers will no longer see it.')) return;
+  try {
+    await apiFetch('/api/buyer/listings/' + id, { method: 'DELETE' });
+    showToast('Listing deleted', 'warning');
+    await loadListings();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+// Override openModal for new listing button
+document.querySelector('[onclick="openModal(\'listing-modal\')"]')
+  ?.setAttribute('onclick', 'openNewListing()');
+
+// ── Messages ───────────────────────────────────────────────
+async function loadMessages() {
+  try {
+    const [inbox, sent] = await Promise.all([
+      apiFetch('/api/messages/inbox'),
+      apiFetch('/api/messages/sent'),
+    ]);
+    const rl = (msgs, elId) => {
+      const el = document.getElementById(elId);
+      if (!msgs.length) { el.innerHTML = '<p style="color:var(--grey-400);font-size:0.85rem;">Empty</p>'; return; }
+      el.innerHTML = msgs.map(m => `
+        <div style="border-bottom:1px solid var(--grey-200);padding:10px 0;font-size:0.85rem;cursor:pointer;" onclick="markRead(${m.id}, ${!m.is_read})">
+          <div style="display:flex;justify-content:space-between;">
+            <strong>${m.subject || '(no subject)'}</strong>
+            ${!m.is_read ? '<span class="badge badge-wheat">New</span>' : ''}
+          </div>
+          <div style="color:var(--grey-600);">${m.body.slice(0,80)}…</div>
+          <div style="color:var(--grey-400);font-size:0.75rem;margin-top:2px;">From: ${m.sender_name} · ${fmtDate(m.created_at)}</div>
+        </div>`).join('');
+    };
+    rl(inbox, 'inbox-list');
+    rl(sent,  'sent-list');
+  } catch(e) {}
+}
+
+async function markRead(id, shouldMark) {
+  if (!shouldMark) return;
+  try {
+    await apiFetch('/api/messages/' + id + '/read', { method: 'PATCH' });
+    await loadMessages();
+  } catch(e) {}
+}
+</script>
+</body>
+</html>

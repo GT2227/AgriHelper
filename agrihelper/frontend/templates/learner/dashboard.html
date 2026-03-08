@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AgriHelper — Learner Dashboard</title>
+  <link rel="stylesheet" href="/static/css/main.css">
+  <style>
+    .crop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px,1fr)); gap: 16px; }
+    .crop-card {
+      background: var(--white); border: 1px solid var(--grey-200);
+      border-radius: var(--radius-md); padding: 20px; cursor: pointer;
+      transition: all 0.2s; position: relative; overflow: hidden;
+    }
+    .crop-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0;
+      height: 4px; background: linear-gradient(90deg, var(--green-500), var(--green-400));
+    }
+    .crop-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: var(--green-300,#88c4a4); }
+    .crop-card .crop-icon { font-size: 2.4rem; margin-bottom: 10px; }
+    .crop-card h3 { font-family: var(--font-display); font-size: 1.1rem; color: var(--green-900); margin-bottom: 4px; }
+    .crop-card p  { font-size: 0.78rem; color: var(--grey-400); }
+    .crop-card .timeline {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: var(--green-50); color: var(--green-700);
+      padding: 2px 8px; border-radius: 20px; font-size: 0.72rem; font-weight: 600;
+      margin-top: 10px;
+    }
+    .crop-detail-header { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+    .back-btn { background: var(--green-50); border: 1px solid var(--green-200); color: var(--green-700); padding: 6px 14px; border-radius: var(--radius-sm); font-size: 0.82rem; font-weight: 600; }
+    .back-btn:hover { background: var(--green-100); }
+    .tag-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .input-group-section { margin-bottom: 20px; }
+    .input-group-section h4 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--green-700); font-weight: 700; margin-bottom: 8px; }
+    .input-item {
+      background: var(--white); border: 1px solid var(--grey-200); border-radius: var(--radius-sm);
+      padding: 10px 14px; margin-bottom: 6px;
+    }
+    .input-item .input-name { font-weight: 600; font-size: 0.88rem; }
+    .input-item .input-meta { font-size: 0.78rem; color: var(--grey-400); margin-top: 2px; }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="logo">Agri<span>Helper</span></div>
+    <div class="spacer"></div>
+    <div class="user-info">
+      <div class="avatar" id="user-avatar">LN</div>
+      <span id="user-name">Learner</span>
+      <span class="role-badge" id="user-role">learner</span>
+      <button class="btn-logout" onclick="Auth.logout()">Logout</button>
+    </div>
+  </header>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="nav-section-label">Learning</div>
+    <nav>
+      <a href="#" data-nav="library" class="active">
+        <span class="nav-icon">📚</span> Crop Library
+      </a>
+      <a href="#" data-nav="progress">
+        <span class="nav-icon">📈</span> My Progress
+      </a>
+    </nav>
+  </aside>
+
+  <!-- Main -->
+  <main class="main-content">
+    <!-- ── Crop Library ── -->
+    <section class="page-section active" id="section-library">
+      <div class="page-header">
+        <h1>Crop Knowledge Library</h1>
+        <p>Select a crop to explore its growth timeline, varieties, soil types, and recommended inputs.</p>
+      </div>
+
+      <!-- Crop Grid -->
+      <div id="library-view">
+        <div id="crop-grid" class="crop-grid">
+          <div class="empty-state"><div class="empty-icon">🌱</div><p>Loading crops…</p></div>
+        </div>
+      </div>
+
+      <!-- Crop Detail (hidden until selected) -->
+      <div id="detail-view" style="display:none;">
+        <div class="crop-detail-header">
+          <button class="back-btn" onclick="showLibrary()">← Back to Library</button>
+          <h2 id="detail-title" style="font-family:var(--font-display);color:var(--green-900);font-size:1.5rem;"></h2>
+          <span id="detail-timeline" class="badge badge-green"></span>
+        </div>
+
+        <p id="detail-desc" style="color:var(--grey-600);margin-bottom:24px;"></p>
+
+        <div class="grid-2" style="gap:24px; margin-bottom:24px;">
+          <!-- Varieties -->
+          <div class="card">
+            <div class="card-title">🌾 Varieties</div>
+            <div id="varieties-list"></div>
+          </div>
+          <!-- Soil Types -->
+          <div class="card">
+            <div class="card-title">🪱 Suitable Soil Types</div>
+            <div id="soil-list"></div>
+          </div>
+        </div>
+
+        <!-- Inputs -->
+        <div class="card" style="margin-bottom:24px;">
+          <div class="card-title">🧪 Recommended Inputs</div>
+          <div class="grid-2">
+            <div>
+              <div class="input-group-section">
+                <h4>🌿 Manures</h4>
+                <div id="input-manure"></div>
+              </div>
+              <div class="input-group-section">
+                <h4>💊 Fertilizers</h4>
+                <div id="input-fertilizer"></div>
+              </div>
+            </div>
+            <div>
+              <div class="input-group-section">
+                <h4>🦠 Bio-Pesticides</h4>
+                <div id="input-bio"></div>
+              </div>
+              <div class="input-group-section">
+                <h4>🐞 Organic Pest Control</h4>
+                <div id="input-organic"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Learning Modules -->
+        <div class="card">
+          <div class="card-title">📖 Learning Modules</div>
+          <div id="modules-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Progress ── -->
+    <section class="page-section" id="section-progress">
+      <div class="page-header">
+        <h1>My Progress</h1>
+        <p>Track the crops you've studied.</p>
+      </div>
+      <div class="card">
+        <div id="progress-content">
+          <div class="empty-state"><div class="empty-icon">🎯</div><p>Open a crop and read its modules to track progress.</p></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="/static/js/utils.js"></script>
+<script>
+  // Guard route
+  if (!Auth.guard('learner')) {}
+
+  const cropIcons = { Rice:'🌾', Wheat:'🌿', Tomato:'🍅', Cotton:'☁️', Maize:'🌽' };
+  let viewedCrops = JSON.parse(localStorage.getItem('viewed_crops') || '[]');
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    populateTopbar();
+    initNav();
+    await loadCrops();
+    renderProgress();
+  });
+
+  async function loadCrops() {
+    try {
+      const crops = await apiFetch('/api/learner/crops');
+      const grid  = document.getElementById('crop-grid');
+      if (!crops.length) { grid.innerHTML = '<div class="empty-state"><div class="empty-icon">🌱</div><p>No crops in library yet.</p></div>'; return; }
+      grid.innerHTML = crops.map(c => `
+        <div class="crop-card" onclick="loadCropDetail(${c.id})">
+          <div class="crop-icon">${cropIcons[c.name] || '🌱'}</div>
+          <h3>${c.name}</h3>
+          <p>${(c.description||'').slice(0,60)}…</p>
+          ${c.growth_timeline ? `<div class="timeline">⏱ ${c.growth_timeline}</div>` : ''}
+        </div>
+      `).join('');
+    } catch(e) { showToast(e.message, 'error'); }
+  }
+
+  async function loadCropDetail(cropId) {
+    try {
+      const c = await apiFetch('/api/learner/crops/' + cropId);
+
+      // Track viewed
+      if (!viewedCrops.includes(c.name)) {
+        viewedCrops.push(c.name);
+        localStorage.setItem('viewed_crops', JSON.stringify(viewedCrops));
+        renderProgress();
+      }
+
+      document.getElementById('detail-title').textContent   = c.name;
+      document.getElementById('detail-desc').textContent    = c.description || '';
+      document.getElementById('detail-timeline').textContent = c.growth_timeline || '';
+
+      // Varieties
+      const vl = document.getElementById('varieties-list');
+      vl.innerHTML = c.varieties.length
+        ? c.varieties.map(v => `<div class="input-item"><div class="input-name">${v.name}</div><div class="input-meta">${v.description||''}</div></div>`).join('')
+        : '<p style="color:var(--grey-400);font-size:0.85rem;">No variety data.</p>';
+
+      // Soil
+      const sl = document.getElementById('soil-list');
+      sl.innerHTML = c.soil_types.length
+        ? c.soil_types.map(s => `<div class="input-item"><div class="input-name">${s.soil_type}</div><div class="input-meta">${s.notes||''}</div></div>`).join('')
+        : '<p style="color:var(--grey-400);font-size:0.85rem;">No soil data.</p>';
+
+      // Inputs by type
+      const types = { manure:'input-manure', fertilizer:'input-fertilizer', bio_pesticide:'input-bio', organic_pest_control:'input-organic' };
+      Object.entries(types).forEach(([type, elId]) => {
+        const filtered = c.inputs.filter(i => i.input_type === type);
+        document.getElementById(elId).innerHTML = filtered.length
+          ? filtered.map(i => `<div class="input-item"><div class="input-name">${i.name}</div><div class="input-meta">${i.dosage||''} ${i.notes ? '· '+i.notes : ''}</div></div>`).join('')
+          : '<p style="color:var(--grey-400);font-size:0.82rem;">None listed.</p>';
+      });
+
+      // Modules (accordion)
+      const ml = document.getElementById('modules-list');
+      ml.innerHTML = c.modules.length
+        ? c.modules.map(m => `
+            <div class="chapter-card">
+              <div class="chapter-header" onclick="toggleChapter(this)">
+                <div class="ch-num">${m.chapter_no}</div>
+                <div class="ch-title">${m.title}</div>
+                <span>▾</span>
+              </div>
+              <div class="chapter-body">${m.content}</div>
+            </div>`).join('')
+        : '<p style="color:var(--grey-400);font-size:0.85rem;padding:12px;">No learning modules yet.</p>';
+
+      document.getElementById('library-view').style.display = 'none';
+      document.getElementById('detail-view').style.display  = 'block';
+    } catch(e) { showToast(e.message, 'error'); }
+  }
+
+  function showLibrary() {
+    document.getElementById('library-view').style.display = 'block';
+    document.getElementById('detail-view').style.display  = 'none';
+  }
+
+  function toggleChapter(header) {
+    const body = header.nextElementSibling;
+    body.classList.toggle('open');
+  }
+
+  function renderProgress() {
+    const el = document.getElementById('progress-content');
+    if (!viewedCrops.length) {
+      el.innerHTML = '<div class="empty-state"><div class="empty-icon">🎯</div><p>Open a crop and read its modules to track progress.</p></div>';
+      return;
+    }
+    el.innerHTML = `
+      <p style="margin-bottom:12px;color:var(--grey-600);font-size:0.88rem;">You've studied <strong>${viewedCrops.length}</strong> crop(s):</p>
+      <div class="tag-list">${viewedCrops.map(c => `<span class="badge badge-green">${c}</span>`).join('')}</div>
+    `;
+  }
+</script>
+</body>
+</html>

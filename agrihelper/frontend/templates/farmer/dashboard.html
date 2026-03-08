@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AgriHelper — Farmer Dashboard</title>
+  <link rel="stylesheet" href="/static/css/main.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+  <style>
+    .suggestion-box {
+      background: linear-gradient(135deg, var(--green-50), var(--wheat-100));
+      border: 1px solid var(--green-200);
+      border-left: 4px solid var(--green-500);
+      border-radius: var(--radius-md);
+      padding: 16px 20px;
+      margin-top: 16px;
+      font-size: 0.9rem;
+      color: var(--green-900);
+      line-height: 1.6;
+    }
+    .buyer-card {
+      background: var(--white); border: 1px solid var(--grey-200);
+      border-radius: var(--radius-md); padding: 18px;
+    }
+    .buyer-card h4 { font-family: var(--font-display); color: var(--green-900); margin-bottom: 6px; }
+    .buyer-card .meta { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; font-size: 0.82rem; color: var(--grey-600); }
+    .buyer-card .meta span { display: flex; align-items: center; gap: 4px; }
+    .buyers-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px,1fr)); gap: 16px; }
+    .profit-positive { color: var(--green-600); font-weight: 700; }
+    .profit-negative { color: var(--danger); font-weight: 700; }
+    .chart-wrap { position: relative; height: 240px; }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="logo">Agri<span>Helper</span></div>
+    <div class="spacer"></div>
+    <div class="user-info">
+      <div class="avatar" id="user-avatar">FM</div>
+      <span id="user-name">Farmer</span>
+      <span class="role-badge" id="user-role">farmer</span>
+      <button class="btn-logout" onclick="Auth.logout()">Logout</button>
+    </div>
+  </header>
+
+  <aside class="sidebar">
+    <div class="nav-section-label">Farm</div>
+    <nav>
+      <a href="#" data-nav="overview"><span class="nav-icon">🏡</span> Overview</a>
+      <a href="#" data-nav="expenses"><span class="nav-icon">💸</span> Expenses</a>
+      <a href="#" data-nav="financials"><span class="nav-icon">📊</span> Financials</a>
+      <a href="#" data-nav="buyers"><span class="nav-icon">🤝</span> Find Buyers</a>
+      <a href="#" data-nav="messages"><span class="nav-icon">✉️</span> Messages</a>
+    </nav>
+  </aside>
+
+  <main class="main-content">
+
+    <!-- ── Overview ── -->
+    <section class="page-section" id="section-overview">
+      <div class="page-header">
+        <h1 id="welcome-msg">Good day, Farmer</h1>
+        <p id="crop-subtitle">Your farm at a glance</p>
+      </div>
+      <div class="stats-grid" id="overview-stats"></div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">🌱 Farm Profile</div>
+          <div id="profile-info"></div>
+          <button class="btn btn-secondary btn-sm" style="margin-top:12px;" onclick="openModal('profile-modal')">Edit Profile</button>
+        </div>
+        <div class="card">
+          <div class="card-title">📅 Season Timeline</div>
+          <div id="timeline-info" style="font-size:0.88rem;color:var(--grey-600);line-height:2;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Expenses ── -->
+    <section class="page-section" id="section-expenses">
+      <div class="page-header">
+        <h1>Expense Tracker</h1>
+        <p>Log and review all farm input purchases</p>
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin-bottom:16px;">
+        <button class="btn btn-primary" onclick="openModal('expense-modal')">+ Add Expense</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table id="expense-table">
+            <thead>
+              <tr>
+                <th>Date</th><th>Category</th><th>Item</th><th>Qty</th><th>Unit Price</th><th>Total</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="expense-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Financials ── -->
+    <section class="page-section" id="section-financials">
+      <div class="page-header">
+        <h1>Financial Analysis</h1>
+        <p>Investment, projected returns, and profit/loss</p>
+      </div>
+      <div class="stats-grid" id="fin-stats"></div>
+      <div class="grid-2" style="margin-bottom:24px;">
+        <div class="card">
+          <div class="card-title">🎯 Expected & Actual Returns</div>
+          <div id="returns-form"></div>
+          <button class="btn btn-secondary btn-sm" style="margin-top:10px;" onclick="saveReturns()">Save Returns</button>
+        </div>
+        <div class="card">
+          <div class="card-title">💡 AI Suggestion</div>
+          <div id="suggestion-box" class="suggestion-box">Loading…</div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">📊 Expense Breakdown by Category</div>
+          <div class="chart-wrap"><canvas id="expense-pie"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title">📈 Monthly Spending</div>
+          <div class="chart-wrap"><canvas id="expense-bar"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Buyers ── -->
+    <section class="page-section" id="section-buyers">
+      <div class="page-header">
+        <h1>Find Buyers</h1>
+        <p>Browse active purchase listings and connect with buyers</p>
+      </div>
+      <div id="buyers-grid" class="buyers-grid"></div>
+    </section>
+
+    <!-- ── Messages ── -->
+    <section class="page-section" id="section-messages">
+      <div class="page-header">
+        <h1>Messages</h1>
+        <p>Communicate with buyers</p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">📥 Inbox</div>
+          <div id="inbox-list"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">📤 Sent</div>
+          <div id="sent-list"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ── Modals ── -->
+
+<!-- Profile Edit -->
+<div class="modal-backdrop" id="profile-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Edit Farm Profile</h2>
+      <button class="modal-close" onclick="closeModal('profile-modal')">×</button>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Crop Name</label><input id="p-crop" class="form-control"></div>
+      <div class="form-group"><label>Variety</label><input id="p-variety" class="form-control"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Land Area (acres)</label><input type="number" id="p-area" class="form-control" step="0.01"></div>
+      <div class="form-group"><label>Sowing Date</label><input type="date" id="p-sow" class="form-control"></div>
+    </div>
+    <div class="form-group"><label>Expected Harvest</label><input type="date" id="p-harvest" class="form-control"></div>
+    <div class="form-group"><label>Notes</label><textarea id="p-notes" class="form-control" rows="2"></textarea></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="saveProfile()">Save Changes</button>
+  </div>
+</div>
+
+<!-- Add Expense -->
+<div class="modal-backdrop" id="expense-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Add Expense</h2>
+      <button class="modal-close" onclick="closeModal('expense-modal')">×</button>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Category</label>
+        <select id="e-cat" class="form-control"></select>
+      </div>
+      <div class="form-group">
+        <label>Purchase Date</label>
+        <input type="date" id="e-date" class="form-control">
+      </div>
+    </div>
+    <div class="form-group"><label>Item Name</label><input id="e-item" class="form-control" placeholder="e.g. Urea 50kg bag"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Quantity</label><input type="number" id="e-qty" class="form-control" step="0.01" placeholder="e.g. 10"></div>
+      <div class="form-group"><label>Unit</label><input id="e-unit" class="form-control" placeholder="bags / kg / L"></div>
+    </div>
+    <div class="form-group"><label>Unit Price (₹)</label><input type="number" id="e-price" class="form-control" step="0.01" placeholder="e.g. 320"></div>
+    <div class="form-group"><label>Notes</label><textarea id="e-notes" class="form-control" rows="2"></textarea></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="addExpense()">Add Expense</button>
+  </div>
+</div>
+
+<!-- Message Modal -->
+<div class="modal-backdrop" id="msg-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Send Message</h2>
+      <button class="modal-close" onclick="closeModal('msg-modal')">×</button>
+    </div>
+    <input type="hidden" id="msg-receiver-id">
+    <div class="form-group"><label>To</label><input id="msg-to-name" class="form-control" readonly></div>
+    <div class="form-group"><label>Subject</label><input id="msg-subject" class="form-control" placeholder="Re: Your listing for Rice…"></div>
+    <div class="form-group"><label>Message</label><textarea id="msg-body" class="form-control" rows="4" placeholder="Hello, I grow rice and would like to discuss…"></textarea></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="sendMessage()">Send</button>
+  </div>
+</div>
+
+<script src="/static/js/utils.js"></script>
+<script>
+const role = Auth.role();
+if (!Auth.token() || (role !== 'farmer' && role !== 'premium_farmer')) {
+  Auth.redirectToDashboard();
+}
+
+let categories = [];
+let expenses   = [];
+let summary    = {};
+let profile    = {};
+let pieChart, barChart;
+
+document.addEventListener('DOMContentLoaded', async () => {
+  populateTopbar();
+  initNav();
+  document.getElementById('welcome-msg').textContent = `Good day, ${Auth.name()}`;
+  document.getElementById('expense-modal').querySelector('#e-date').valueAsDate = new Date();
+  await Promise.all([
+    loadCategories(),
+    loadProfile(),
+    loadExpenses(),
+    loadBuyers(),
+    loadMessages(),
+  ]);
+  await loadFinancials();
+});
+
+// ── Profile ────────────────────────────────────────────────
+async function loadProfile() {
+  try {
+    profile = await apiFetch('/api/farmer/profile');
+    renderProfile();
+  } catch(e) { /* profile may not exist yet */ }
+}
+
+function renderProfile() {
+  const el = document.getElementById('profile-info');
+  el.innerHTML = `
+    <div style="font-size:0.88rem;color:var(--grey-600);line-height:2;">
+      <div><strong>Crop:</strong> ${profile.crop_name || '—'} ${profile.crop_variety ? '('+profile.crop_variety+')' : ''}</div>
+      <div><strong>Area:</strong> ${profile.land_area_acres || '—'} acres</div>
+      <div><strong>Location:</strong> ${localStorage.getItem('agri_location') || '—'}</div>
+    </div>`;
+  document.getElementById('crop-subtitle').textContent = profile.crop_name ? `Managing your ${profile.crop_name} farm` : 'Your farm at a glance';
+
+  const tl = document.getElementById('timeline-info');
+  tl.innerHTML = `
+    <div>🌱 <strong>Sowing:</strong> ${fmtDate(profile.sowing_date)}</div>
+    <div>🌾 <strong>Harvest:</strong> ${fmtDate(profile.expected_harvest_date)}</div>
+    ${profile.notes ? `<div>📝 ${profile.notes}</div>` : ''}
+  `;
+
+  // Prefill modal
+  document.getElementById('p-crop').value    = profile.crop_name || '';
+  document.getElementById('p-variety').value = profile.crop_variety || '';
+  document.getElementById('p-area').value    = profile.land_area_acres || '';
+  document.getElementById('p-sow').value     = profile.sowing_date || '';
+  document.getElementById('p-harvest').value = profile.expected_harvest_date || '';
+  document.getElementById('p-notes').value   = profile.notes || '';
+}
+
+async function saveProfile() {
+  try {
+    profile = await apiFetch('/api/farmer/profile', {
+      method: 'PATCH',
+      body: JSON.stringify({
+        crop_name: document.getElementById('p-crop').value,
+        crop_variety: document.getElementById('p-variety').value || null,
+        land_area_acres: parseFloat(document.getElementById('p-area').value) || null,
+        sowing_date: document.getElementById('p-sow').value || null,
+        expected_harvest_date: document.getElementById('p-harvest').value || null,
+        notes: document.getElementById('p-notes').value || null,
+      })
+    });
+    closeModal('profile-modal');
+    renderProfile();
+    showToast('Profile updated!');
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+// ── Categories & Expenses ───────────────────────────────────
+async function loadCategories() {
+  try {
+    categories = await apiFetch('/api/farmer/expense-categories');
+    const sel = document.getElementById('e-cat');
+    sel.innerHTML = categories.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  } catch(e) {}
+}
+
+async function loadExpenses() {
+  try {
+    expenses = await apiFetch('/api/farmer/expenses');
+    renderExpenseTable();
+    renderOverviewStats();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+function renderExpenseTable() {
+  const tbody = document.getElementById('expense-tbody');
+  if (!expenses.length) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">💸</div><p>No expenses yet. Add your first expense above.</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = expenses.map(e => `
+    <tr>
+      <td>${fmtDate(e.purchase_date)}</td>
+      <td><span class="badge badge-green">${e.category_name}</span></td>
+      <td>${e.item_name}${e.notes ? `<br><small style="color:var(--grey-400);">${e.notes}</small>` : ''}</td>
+      <td>${e.quantity ? e.quantity + ' ' + (e.unit||'') : '—'}</td>
+      <td>${fmt(e.unit_price)}</td>
+      <td><strong>${fmt(e.total_amount)}</strong></td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteExpense(${e.id})">✕</button></td>
+    </tr>`).join('');
+}
+
+async function addExpense() {
+  try {
+    const body = {
+      category_id:   parseInt(document.getElementById('e-cat').value),
+      item_name:     document.getElementById('e-item').value.trim(),
+      quantity:      parseFloat(document.getElementById('e-qty').value) || null,
+      unit:          document.getElementById('e-unit').value.trim() || null,
+      unit_price:    parseFloat(document.getElementById('e-price').value),
+      purchase_date: document.getElementById('e-date').value,
+      notes:         document.getElementById('e-notes').value.trim() || null,
+    };
+    await apiFetch('/api/farmer/expenses', { method: 'POST', body: JSON.stringify(body) });
+    closeModal('expense-modal');
+    showToast('Expense added!');
+    await loadExpenses();
+    await loadFinancials();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+async function deleteExpense(id) {
+  if (!confirm('Delete this expense?')) return;
+  try {
+    await apiFetch('/api/farmer/expenses/' + id, { method: 'DELETE' });
+    showToast('Deleted', 'warning');
+    await loadExpenses();
+    await loadFinancials();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+// ── Financials ──────────────────────────────────────────────
+async function loadFinancials() {
+  try {
+    summary = await apiFetch('/api/farmer/financial-summary');
+    renderFinStats();
+    renderSuggestion();
+    renderCharts();
+  } catch(e) {}
+}
+
+function renderOverviewStats() {
+  const total = expenses.reduce((s,e) => s + e.total_amount, 0);
+  document.getElementById('overview-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Total Investment</div><div class="stat-value">${fmt(total)}</div></div>
+    <div class="stat-card wheat"><div class="stat-label">Expense Entries</div><div class="stat-value">${expenses.length}</div></div>
+    <div class="stat-card info"><div class="stat-label">Crop</div><div class="stat-value" style="font-size:1.1rem;">${profile.crop_name || '—'}</div></div>
+  `;
+}
+
+function renderFinStats() {
+  const el = document.getElementById('fin-stats');
+  const profitClass = summary.expected_profit >= 0 ? 'profit-positive' : 'profit-negative';
+  el.innerHTML = `
+    <div class="stat-card"><div class="stat-label">Total Investment</div><div class="stat-value">${fmt(summary.total_investment)}</div></div>
+    <div class="stat-card wheat"><div class="stat-label">Expected Revenue</div><div class="stat-value">${fmt(summary.expected_revenue)}</div></div>
+    <div class="stat-card"><div class="stat-label">Actual Revenue</div><div class="stat-value">${fmt(summary.actual_revenue)}</div></div>
+    <div class="stat-card ${summary.expected_profit >= 0 ? '' : 'danger'}">
+      <div class="stat-label">Expected Profit</div>
+      <div class="stat-value ${profitClass}">${fmt(summary.expected_profit)}</div>
+    </div>
+  `;
+
+  // Returns form
+  document.getElementById('returns-form').innerHTML = `
+    <div class="form-row">
+      <div class="form-group"><label>Expected Yield (kg)</label><input type="number" id="r-exp-yield" class="form-control" step="0.01" value="${summary.expected_yield_kg || ''}"></div>
+      <div class="form-group"><label>Expected Price/kg (₹)</label><input type="number" id="r-exp-price" class="form-control" step="0.01" value="${summary.expected_price_per_kg || ''}"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Actual Yield (kg)</label><input type="number" id="r-act-yield" class="form-control" step="0.01" value="${summary.actual_yield_kg || ''}"></div>
+      <div class="form-group"><label>Actual Price/kg (₹)</label><input type="number" id="r-act-price" class="form-control" step="0.01" value="${summary.actual_price_per_kg || ''}"></div>
+    </div>
+  `;
+}
+
+async function saveReturns() {
+  try {
+    await apiFetch('/api/farmer/returns', {
+      method: 'PUT',
+      body: JSON.stringify({
+        expected_yield_kg:     parseFloat(document.getElementById('r-exp-yield')?.value) || null,
+        expected_price_per_kg: parseFloat(document.getElementById('r-exp-price')?.value) || null,
+        actual_yield_kg:       parseFloat(document.getElementById('r-act-yield')?.value) || null,
+        actual_price_per_kg:   parseFloat(document.getElementById('r-act-price')?.value) || null,
+      })
+    });
+    showToast('Returns saved!');
+    await loadFinancials();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+function renderSuggestion() {
+  document.getElementById('suggestion-box').textContent = summary.suggestion || '';
+}
+
+function renderCharts() {
+  // Pie — by category
+  const catTotals = {};
+  expenses.forEach(e => {
+    catTotals[e.category_name] = (catTotals[e.category_name] || 0) + e.total_amount;
+  });
+
+  if (pieChart) pieChart.destroy();
+  const pieCtx = document.getElementById('expense-pie').getContext('2d');
+  pieChart = new Chart(pieCtx, {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(catTotals),
+      datasets: [{ data: Object.values(catTotals), backgroundColor: ['#4a9c6e','#d4a960','#2980b9','#c0392b','#8e44ad','#1abc9c'], borderWidth: 2, borderColor:'#fff' }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
+  });
+
+  // Bar — monthly
+  const monthly = {};
+  expenses.forEach(e => {
+    const mon = e.purchase_date.slice(0,7);
+    monthly[mon] = (monthly[mon] || 0) + e.total_amount;
+  });
+  const sorted = Object.entries(monthly).sort();
+
+  if (barChart) barChart.destroy();
+  const barCtx = document.getElementById('expense-bar').getContext('2d');
+  barChart = new Chart(barCtx, {
+    type: 'bar',
+    data: {
+      labels: sorted.map(([m]) => m),
+      datasets: [{ label: 'Spending (₹)', data: sorted.map(([,v]) => v), backgroundColor: '#3a7a57', borderRadius: 4 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { callback: v => '₹'+v.toLocaleString('en-IN') } } }
+    }
+  });
+}
+
+// ── Buyers ─────────────────────────────────────────────────
+async function loadBuyers() {
+  try {
+    const buyers = await apiFetch('/api/farmer/buyers');
+    const grid   = document.getElementById('buyers-grid');
+    if (!buyers.length) {
+      grid.innerHTML = '<div class="empty-state"><div class="empty-icon">🤝</div><p>No buyer listings yet.</p></div>';
+      return;
+    }
+    grid.innerHTML = buyers.map(b => `
+      <div class="buyer-card">
+        <h4>🌾 ${b.crop_name}${b.variety ? ' — '+b.variety : ''}</h4>
+        <div class="meta">
+          <span>📦 ${b.quantity_kg.toLocaleString()} kg</span>
+          ${b.max_price_per_kg ? `<span>💰 Up to ₹${b.max_price_per_kg}/kg</span>` : ''}
+          ${b.location ? `<span>📍 ${b.location}</span>` : ''}
+        </div>
+        ${b.quality_notes ? `<p style="font-size:0.82rem;color:var(--grey-600);">${b.quality_notes}</p>` : ''}
+        <div style="margin-top:12px;display:flex;gap:8px;align-items:center;">
+          <span style="font-size:0.82rem;color:var(--grey-600);">${b.buyer_name}</span>
+          <button class="btn btn-primary btn-sm" onclick="openMessageModal(${b.buyer_id}, '${b.buyer_name.replace(/'/g,'').replace(/"/g,'')}')">✉ Contact</button>
+        </div>
+      </div>`).join('');
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+// ── Messages ───────────────────────────────────────────────
+function openMessageModal(receiverId, name) {
+  document.getElementById('msg-receiver-id').value = receiverId;
+  document.getElementById('msg-to-name').value = name;
+  document.getElementById('msg-subject').value = '';
+  document.getElementById('msg-body').value = '';
+  openModal('msg-modal');
+}
+
+async function sendMessage() {
+  try {
+    await apiFetch('/api/messages/', {
+      method: 'POST',
+      body: JSON.stringify({
+        receiver_id: parseInt(document.getElementById('msg-receiver-id').value),
+        subject: document.getElementById('msg-subject').value,
+        body: document.getElementById('msg-body').value,
+      })
+    });
+    closeModal('msg-modal');
+    showToast('Message sent!');
+    await loadMessages();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+async function loadMessages() {
+  try {
+    const [inbox, sent] = await Promise.all([
+      apiFetch('/api/messages/inbox'),
+      apiFetch('/api/messages/sent'),
+    ]);
+    const renderList = (msgs, el) => {
+      if (!msgs.length) { el.innerHTML = '<p style="color:var(--grey-400);font-size:0.85rem;padding:8px;">Empty</p>'; return; }
+      el.innerHTML = msgs.map(m => `
+        <div style="border-bottom:1px solid var(--grey-200);padding:10px 0;font-size:0.85rem;">
+          <strong>${m.subject || '(no subject)'}</strong>
+          <div style="color:var(--grey-600);">${m.body.slice(0,80)}…</div>
+          <div style="color:var(--grey-400);font-size:0.75rem;margin-top:4px;">${fmtDate(m.created_at)}</div>
+        </div>`).join('');
+    };
+    renderList(inbox, document.getElementById('inbox-list'));
+    renderList(sent,  document.getElementById('sent-list'));
+  } catch(e) {}
+}
+</script>
+</body>
+</html>

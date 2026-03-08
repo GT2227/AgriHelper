@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AgriHelper — Register</title>
+  <link rel="stylesheet" href="/static/css/main.css">
+  <style>
+    .role-selector { display: grid; grid-template-columns: repeat(2,1fr); gap: 10px; margin-bottom: 20px; }
+    .role-opt {
+      border: 2px solid var(--grey-200); border-radius: var(--radius-md);
+      padding: 14px; cursor: pointer; text-align: center; transition: all 0.2s;
+    }
+    .role-opt:hover { border-color: var(--green-400); background: var(--green-50); }
+    .role-opt.selected { border-color: var(--green-600); background: var(--green-50); }
+    .role-opt .role-icon { font-size: 1.8rem; margin-bottom: 4px; }
+    .role-opt .role-name { font-weight: 600; font-size: 0.85rem; color: var(--green-900); }
+    .role-opt .role-desc { font-size: 0.72rem; color: var(--grey-400); margin-top: 2px; }
+    .farmer-fields { display: none; }
+    .farmer-fields.show { display: block; }
+    .auth-panel-right { overflow-y: auto; max-height: 100vh; align-items: flex-start; padding-top: 40px; padding-bottom: 40px; }
+  </style>
+</head>
+<body>
+<div class="auth-page">
+  <div class="auth-panel-left">
+    <div class="tagline">Join the<br><em>AgriHelper</em><br>Community</div>
+    <p class="sub">Choose your role and start your journey — whether you're learning, growing, or buying.</p>
+  </div>
+
+  <div class="auth-panel-right">
+    <div class="auth-box">
+      <h2>Create Account</h2>
+      <p class="auth-subtitle">Select your role to get started</p>
+
+      <!-- Role selection -->
+      <div class="role-selector" id="role-selector">
+        <div class="role-opt" data-role="learner" onclick="selectRole('learner', this)">
+          <div class="role-icon">📚</div>
+          <div class="role-name">Learner</div>
+          <div class="role-desc">Browse crop knowledge</div>
+        </div>
+        <div class="role-opt" data-role="farmer" onclick="selectRole('farmer', this)">
+          <div class="role-icon">👨‍🌾</div>
+          <div class="role-name">Farmer</div>
+          <div class="role-desc">Track crops & finances</div>
+        </div>
+        <div class="role-opt" data-role="premium_farmer" onclick="selectRole('premium_farmer', this)">
+          <div class="role-icon">📡</div>
+          <div class="role-name">Premium Farmer</div>
+          <div class="role-desc">Sensor integration + all farmer features</div>
+        </div>
+        <div class="role-opt" data-role="buyer" onclick="selectRole('buyer', this)">
+          <div class="role-icon">🏪</div>
+          <div class="role-name">Buyer</div>
+          <div class="role-desc">Post purchase listings</div>
+        </div>
+      </div>
+
+      <div id="reg-error" class="alert-banner error" style="display:none;"></div>
+
+      <!-- Common fields -->
+      <div class="form-row">
+        <div class="form-group">
+          <label>Full Name *</label>
+          <input type="text" id="full_name" class="form-control" placeholder="Your full name">
+        </div>
+        <div class="form-group">
+          <label>Phone</label>
+          <input type="tel" id="phone" class="form-control" placeholder="+91 XXXXX XXXXX">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Email Address *</label>
+        <input type="email" id="email" class="form-control" placeholder="you@example.com">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Password *</label>
+          <input type="password" id="password" class="form-control" placeholder="Min. 6 characters">
+        </div>
+        <div class="form-group">
+          <label>Location</label>
+          <input type="text" id="location" class="form-control" placeholder="District, State">
+        </div>
+      </div>
+
+      <!-- Farmer-only fields -->
+      <div class="farmer-fields card" id="farmer-fields" style="margin-bottom:16px; background: var(--green-50);">
+        <p style="font-size:0.8rem;font-weight:600;color:var(--green-700);margin-bottom:14px;text-transform:uppercase;letter-spacing:0.05em;">🌱 Crop Details</p>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Crop Name *</label>
+            <input type="text" id="crop_name" class="form-control" placeholder="e.g. Rice">
+          </div>
+          <div class="form-group">
+            <label>Variety</label>
+            <input type="text" id="crop_variety" class="form-control" placeholder="e.g. Basmati 370">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Land Area (acres)</label>
+            <input type="number" id="land_area" class="form-control" step="0.01" placeholder="2.5">
+          </div>
+          <div class="form-group">
+            <label>Sowing Date</label>
+            <input type="date" id="sowing_date" class="form-control">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Expected Harvest Date</label>
+          <input type="date" id="harvest_date" class="form-control">
+        </div>
+      </div>
+
+      <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="doRegister()" id="reg-btn">
+        Create Account
+      </button>
+      <p class="auth-link">Already have an account? <a href="/">Sign in</a></p>
+    </div>
+  </div>
+</div>
+
+<script src="/static/js/utils.js"></script>
+<script>
+  let selectedRole = '';
+
+  if (Auth.token()) Auth.redirectToDashboard();
+
+  function selectRole(role, el) {
+    document.querySelectorAll('.role-opt').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedRole = role;
+    const ff = document.getElementById('farmer-fields');
+    if (role === 'farmer' || role === 'premium_farmer') {
+      ff.classList.add('show');
+    } else {
+      ff.classList.remove('show');
+    }
+  }
+
+  async function doRegister() {
+    const errEl = document.getElementById('reg-error');
+    const btn   = document.getElementById('reg-btn');
+    errEl.style.display = 'none';
+
+    if (!selectedRole) {
+      errEl.textContent = 'Please select a role.';
+      errEl.style.display = 'flex';
+      return;
+    }
+
+    const body = {
+      full_name: document.getElementById('full_name').value.trim(),
+      email:     document.getElementById('email').value.trim(),
+      password:  document.getElementById('password').value,
+      role:      selectedRole,
+      phone:     document.getElementById('phone').value.trim() || null,
+      location:  document.getElementById('location').value.trim() || null,
+    };
+
+    if (selectedRole === 'farmer' || selectedRole === 'premium_farmer') {
+      body.crop_name         = document.getElementById('crop_name').value.trim();
+      body.crop_variety      = document.getElementById('crop_variety').value.trim() || null;
+      body.land_area_acres   = parseFloat(document.getElementById('land_area').value) || null;
+      body.sowing_date       = document.getElementById('sowing_date').value || null;
+      body.expected_harvest_date = document.getElementById('harvest_date').value || null;
+    }
+
+    btn.textContent = 'Creating…';
+    btn.disabled = true;
+
+    try {
+      const data = await apiFetch('/api/auth/register', { method: 'POST', body: JSON.stringify(body) });
+      Auth.save(data);
+      Auth.redirectToDashboard();
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.style.display = 'flex';
+      btn.textContent = 'Create Account';
+      btn.disabled = false;
+    }
+  }
+</script>
+</body>
+</html>

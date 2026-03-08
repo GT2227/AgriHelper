@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AgriHelper — Sign In</title>
+  <link rel="stylesheet" href="/static/css/main.css">
+  <style>
+    .auth-panel-left .features { margin-top: 36px; display: flex; flex-direction: column; gap: 14px; }
+    .feature-item { display: flex; align-items: center; gap: 12px; color: var(--green-200); font-size: 0.9rem; }
+    .feature-item .fi { font-size: 1.2rem; }
+  </style>
+</head>
+<body>
+<div class="auth-page">
+  <!-- Left panel -->
+  <div class="auth-panel-left">
+    <div class="tagline">Grow Smarter.<br><em>Farm Better.</em></div>
+    <p class="sub">AgriHelper brings together farmers, learners, and buyers on one intelligent platform — from seed to sale.</p>
+    <div class="features">
+      <div class="feature-item"><span class="fi">📚</span> Structured crop knowledge library</div>
+      <div class="feature-item"><span class="fi">💰</span> Expense & profit tracking</div>
+      <div class="feature-item"><span class="fi">📡</span> Real-time soil moisture sensors</div>
+      <div class="feature-item"><span class="fi">🤝</span> Connect farmers with buyers</div>
+    </div>
+  </div>
+
+  <!-- Right panel -->
+  <div class="auth-panel-right">
+    <div class="auth-box">
+      <h2>Welcome back</h2>
+      <p class="auth-subtitle">Sign in to your AgriHelper account</p>
+
+      <div id="login-error" class="alert-banner error" style="display:none;"></div>
+
+      <div class="form-group">
+        <label for="email">Email address</label>
+        <input type="email" id="email" class="form-control" placeholder="you@example.com" autofocus>
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" class="form-control" placeholder="••••••••">
+      </div>
+
+      <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:8px;" onclick="doLogin()" id="login-btn">
+        Sign In
+      </button>
+
+      <p class="auth-link">Don't have an account? <a href="/register">Create one free</a></p>
+    </div>
+  </div>
+</div>
+
+<script src="/static/js/utils.js"></script>
+<script>
+  // If already logged in, redirect
+  if (Auth.token()) Auth.redirectToDashboard();
+
+  document.getElementById('password').addEventListener('keydown', e => {
+    if (e.key === 'Enter') doLogin();
+  });
+
+  async function doLogin() {
+    const email    = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const errEl    = document.getElementById('login-error');
+    const btn      = document.getElementById('login-btn');
+
+    errEl.style.display = 'none';
+    if (!email || !password) {
+      errEl.textContent = 'Please enter your email and password.';
+      errEl.style.display = 'flex';
+      return;
+    }
+
+    btn.textContent = 'Signing in…';
+    btn.disabled = true;
+
+    try {
+      const data = await apiFetch('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email, password }),
+      });
+      Auth.save(data);
+      Auth.redirectToDashboard();
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.style.display = 'flex';
+      btn.textContent = 'Sign In';
+      btn.disabled = false;
+    }
+  }
+</script>
+</body>
+</html>

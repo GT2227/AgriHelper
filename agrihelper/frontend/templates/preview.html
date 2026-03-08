@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AgriHelper</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;900&family=DM+Sans:wght@300;400;500;600&family=Noto+Sans+Tamil:wght@400;600&family=Noto+Sans+Malayalam:wght@400;600&family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans+Telugu:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --green-900:#1a3a2a; --green-800:#244d38; --green-700:#2d6045;
+      --green-600:#3a7a57; --green-500:#4a9c6e; --green-400:#6ab98a;
+      --green-200:#b8dfc9; --green-100:#ddf0e5; --green-50:#f0faf4;
+      --wheat-600:#b08850; --wheat-400:#d4a960; --wheat-200:#f0d9a8; --wheat-100:#faf2df;
+      --soil-700:#5c3a1e;
+      --white:#ffffff; --grey-100:#f5f5f2; --grey-200:#e8e8e2;
+      --grey-400:#9a9a8e; --grey-600:#5c5c52; --grey-900:#1c1c18;
+      --danger:#c0392b; --warning:#e67e22; --info:#2980b9;
+      --shadow-sm:0 2px 8px rgba(26,58,42,0.08);
+      --shadow-md:0 4px 20px rgba(26,58,42,0.12);
+      --shadow-lg:0 8px 40px rgba(26,58,42,0.16);
+      --radius-sm:6px; --radius-md:12px; --radius-lg:20px;
+      --font-display:'Playfair Display',Georgia,serif;
+      --font-body:'DM Sans',system-ui,sans-serif;
+    }
+    html { font-size:16px; }
+    body { font-family:var(--font-body); background:var(--grey-100); color:var(--grey-900); line-height:1.6; min-height:100vh; }
+
+    /* ── Language selector in topbar ── */
+    .lang-selector { position:relative; }
+    .lang-btn { display:flex; align-items:center; gap:6px; background:var(--green-700); border:1px solid var(--green-500); color:var(--white); padding:5px 12px; border-radius:var(--radius-sm); font-size:.8rem; font-weight:600; cursor:pointer; transition:background .15s; }
+    .lang-btn:hover { background:var(--green-600); }
+    .lang-btn .flag { font-size:1rem; }
+    .lang-dropdown { position:absolute; right:0; top:calc(100% + 6px); background:var(--white); border:1px solid var(--grey-200); border-radius:var(--radius-md); box-shadow:var(--shadow-md); min-width:180px; z-index:999; overflow:hidden; display:none; }
+    .lang-dropdown.open { display:block; }
+    .lang-option { display:flex; align-items:center; gap:10px; padding:10px 16px; font-size:.85rem; cursor:pointer; color:var(--grey-900); transition:background .12s; }
+    .lang-option:hover { background:var(--green-50); }
+    .lang-option.active { background:var(--green-50); color:var(--green-700); font-weight:600; }
+    .lang-option .lf { font-size:1.1rem; }
+    .lang-option .ln { flex:1; }
+    .lang-option .lnative { font-size:.78rem; color:var(--grey-400); }
+    /* Auth lang selector */
+    .auth-lang-bar { display:flex; justify-content:flex-end; padding:12px 24px; background:var(--green-900); }
+    .auth-lang-bar .lang-selector .lang-dropdown { right:0; }
+
+    a { color:var(--green-700); text-decoration:none; }
+    button { cursor:pointer; font-family:inherit; }
+    input, select, textarea { font-family:inherit; }
+    .screen { display:none; min-height:100vh; }
+    .screen.active { display:block; }
+
+    /* AUTH */
+    .auth-page { display:grid; grid-template-columns:1fr 1fr; min-height:calc(100vh - 44px); }
+    .auth-panel-left { background:var(--green-900); background-image:radial-gradient(ellipse at 20% 50%,rgba(74,156,110,.25) 0%,transparent 60%),radial-gradient(ellipse at 80% 20%,rgba(176,136,80,.2) 0%,transparent 50%); display:flex; flex-direction:column; justify-content:center; padding:60px; position:relative; overflow:hidden; }
+    .auth-panel-left::after { content:'🌾'; font-size:16rem; position:absolute; right:-40px; bottom:-40px; opacity:.07; line-height:1; }
+    .tagline { font-family:var(--font-display); font-size:2.4rem; color:var(--white); line-height:1.2; margin-bottom:16px; }
+    .tagline em { color:var(--wheat-400); font-style:normal; }
+    .sub-text { color:#88c4a4; font-size:.95rem; max-width:360px; line-height:1.7; }
+    .features { margin-top:36px; display:flex; flex-direction:column; gap:14px; }
+    .feature-item { display:flex; align-items:center; gap:12px; color:var(--green-200); font-size:.9rem; }
+    .auth-panel-right { background:var(--white); display:flex; align-items:center; justify-content:center; padding:48px; }
+    .auth-panel-right.scroll { overflow-y:auto; max-height:calc(100vh - 44px); align-items:flex-start; padding-top:36px; padding-bottom:36px; }
+    .auth-box { width:100%; max-width:420px; }
+    .auth-box h2 { font-family:var(--font-display); font-size:1.8rem; color:var(--green-900); margin-bottom:6px; }
+    .auth-subtitle { color:var(--grey-600); margin-bottom:28px; font-size:.9rem; }
+    .auth-link { font-size:.88rem; color:var(--grey-600); margin-top:16px; text-align:center; }
+    .auth-link a { color:var(--green-600); font-weight:600; cursor:pointer; }
+
+    /* ROLE SELECTOR */
+    .role-selector { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-bottom:20px; }
+    .role-opt { border:2px solid var(--grey-200); border-radius:var(--radius-md); padding:14px; cursor:pointer; text-align:center; transition:all .2s; }
+    .role-opt:hover { border-color:var(--green-400); background:var(--green-50); }
+    .role-opt.selected { border-color:var(--green-600); background:var(--green-50); }
+    .role-icon { font-size:1.8rem; margin-bottom:4px; }
+    .role-name { font-weight:600; font-size:.85rem; color:var(--green-900); }
+    .role-desc { font-size:.72rem; color:var(--grey-400); margin-top:2px; }
+    .farmer-fields { display:none; }
+    .farmer-fields.show { display:block; }
+
+    /* FORMS */
+    .form-group { margin-bottom:16px; }
+    .form-group label { display:block; font-size:.8rem; font-weight:600; color:var(--grey-600); margin-bottom:5px; text-transform:uppercase; letter-spacing:.04em; }
+    .form-control { width:100%; padding:9px 12px; border:1.5px solid var(--grey-200); border-radius:var(--radius-sm); font-size:.9rem; color:var(--grey-900); background:var(--white); transition:border-color .2s; }
+    .form-control:focus { outline:none; border-color:var(--green-500); box-shadow:0 0 0 3px rgba(74,156,110,.12); }
+    .form-row { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+
+    /* BUTTONS */
+    .btn { display:inline-flex; align-items:center; gap:6px; padding:9px 20px; border:none; border-radius:var(--radius-sm); font-size:.88rem; font-weight:600; transition:all .18s; }
+    .btn-primary { background:var(--green-600); color:var(--white); }
+    .btn-primary:hover { background:var(--green-700); transform:translateY(-1px); }
+    .btn-secondary { background:var(--wheat-200); color:var(--soil-700); }
+    .btn-secondary:hover { background:var(--wheat-400); }
+    .btn-danger { background:transparent; color:var(--danger); border:1px solid var(--danger); }
+    .btn-danger:hover { background:var(--danger); color:var(--white); }
+    .btn-sm { padding:5px 12px; font-size:.78rem; }
+    .btn-logout { background:transparent; border:1px solid var(--green-600); color:var(--green-200); padding:5px 14px; border-radius:var(--radius-sm); font-size:.8rem; }
+
+    /* APP SHELL */
+    .app-shell { display:grid; grid-template-columns:240px 1fr; grid-template-rows:60px 1fr; min-height:100vh; }
+    .topbar { grid-column:1/-1; grid-row:1; background:var(--green-900); display:flex; align-items:center; padding:0 20px; gap:12px; position:sticky; top:0; z-index:100; }
+    .topbar .logo { font-family:var(--font-display); font-size:1.4rem; color:var(--wheat-400); font-weight:700; flex-shrink:0; }
+    .topbar .logo span { color:var(--green-400); }
+    .topbar .spacer { flex:1; }
+    .user-info { display:flex; align-items:center; gap:10px; color:var(--green-200); font-size:.85rem; }
+    .avatar { width:34px; height:34px; border-radius:50%; background:var(--green-700); color:var(--wheat-200); display:flex; align-items:center; justify-content:center; font-weight:600; font-size:.8rem; flex-shrink:0; }
+    .role-badge { background:var(--green-700); color:var(--green-200); padding:2px 10px; border-radius:20px; font-size:.72rem; font-weight:600; text-transform:uppercase; letter-spacing:.08em; }
+    .premium-badge { background:linear-gradient(90deg,#d4a960,#b08850); color:var(--white); padding:2px 10px; border-radius:20px; font-size:.72rem; font-weight:700; letter-spacing:.06em; }
+    .sidebar { grid-column:1; grid-row:2; background:var(--green-800); padding:24px 0; position:sticky; top:60px; height:calc(100vh - 60px); overflow-y:auto; }
+    .nav-section-label { font-size:.68rem; font-weight:600; text-transform:uppercase; letter-spacing:.1em; color:var(--green-500); padding:16px 20px 6px; }
+    .sidebar nav a { display:flex; align-items:center; gap:10px; padding:10px 20px; color:var(--green-200); font-size:.88rem; border-left:3px solid transparent; transition:all .15s; cursor:pointer; }
+    .sidebar nav a:hover { background:var(--green-700); color:var(--white); border-left-color:var(--green-400); }
+    .sidebar nav a.active { background:var(--green-700); color:var(--wheat-400); border-left-color:var(--wheat-400); font-weight:600; }
+    .nav-icon { font-size:1rem; width:20px; text-align:center; }
+    .main-content { grid-column:2; grid-row:2; padding:28px 32px; background:var(--grey-100); overflow-y:auto; }
+    .dash-section { display:none; }
+    .dash-section.active { display:block; }
+    .page-header { margin-bottom:28px; padding-bottom:16px; border-bottom:2px solid var(--green-200); }
+    .page-header h1 { font-family:var(--font-display); font-size:1.9rem; color:var(--green-900); font-weight:700; }
+    .page-header p { color:var(--grey-600); margin-top:4px; font-size:.9rem; }
+
+    /* CARDS */
+    .card { background:var(--white); border-radius:var(--radius-md); box-shadow:var(--shadow-sm); padding:24px; border:1px solid var(--grey-200); }
+    .card-title { font-family:var(--font-display); font-size:1.05rem; color:var(--green-900); margin-bottom:16px; font-weight:600; }
+    .grid-2 { display:grid; grid-template-columns:repeat(2,1fr); gap:20px; }
+    .stats-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:16px; margin-bottom:28px; }
+    .stat-card { background:var(--white); border-radius:var(--radius-md); padding:20px 22px; border:1px solid var(--grey-200); box-shadow:var(--shadow-sm); position:relative; overflow:hidden; }
+    .stat-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:var(--green-500); }
+    .stat-card.wheat::before { background:var(--wheat-400); }
+    .stat-card.info::before { background:var(--info); }
+    .stat-label { font-size:.75rem; color:var(--grey-400); text-transform:uppercase; letter-spacing:.06em; font-weight:600; margin-bottom:6px; }
+    .stat-value { font-family:var(--font-display); font-size:1.7rem; color:var(--green-900); font-weight:700; line-height:1; }
+    .stat-sub { font-size:.78rem; color:var(--grey-400); margin-top:4px; }
+
+    /* TABLE */
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:.88rem; }
+    thead th { background:var(--green-50); color:var(--green-900); font-weight:600; text-align:left; padding:10px 14px; border-bottom:2px solid var(--green-200); font-size:.78rem; text-transform:uppercase; letter-spacing:.05em; }
+    tbody td { padding:10px 14px; border-bottom:1px solid var(--grey-200); vertical-align:middle; }
+    tbody tr:hover { background:var(--green-50); }
+    tbody tr:last-child td { border-bottom:none; }
+    .badge { display:inline-block; padding:2px 8px; border-radius:20px; font-size:.72rem; font-weight:600; text-transform:uppercase; letter-spacing:.05em; }
+    .badge-green { background:var(--green-100); color:var(--green-700); }
+    .badge-wheat { background:var(--wheat-200); color:var(--soil-700); }
+
+    /* CROP CARDS */
+    .crop-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:16px; }
+    .crop-card { background:var(--white); border:1px solid var(--grey-200); border-radius:var(--radius-md); padding:20px; cursor:pointer; transition:all .2s; position:relative; overflow:hidden; }
+    .crop-card::before { content:''; position:absolute; top:0; left:0; right:0; height:4px; background:linear-gradient(90deg,var(--green-500),var(--green-400)); }
+    .crop-card:hover { transform:translateY(-3px); box-shadow:var(--shadow-md); }
+    .crop-icon-big { font-size:2.4rem; margin-bottom:10px; }
+    .crop-card h3 { font-family:var(--font-display); font-size:1.05rem; color:var(--green-900); margin-bottom:4px; }
+    .crop-card p { font-size:.78rem; color:var(--grey-400); }
+    .timeline-tag { display:inline-flex; align-items:center; gap:4px; background:var(--green-50); color:var(--green-700); padding:2px 8px; border-radius:20px; font-size:.72rem; font-weight:600; margin-top:10px; }
+
+    /* CHAPTERS */
+    .chapter-card { border:1px solid var(--grey-200); border-radius:var(--radius-md); margin-bottom:10px; overflow:hidden; }
+    .chapter-header { display:flex; align-items:center; gap:12px; padding:14px 18px; background:var(--green-50); cursor:pointer; }
+    .chapter-header:hover { background:var(--green-100); }
+    .ch-num { background:var(--green-700); color:#fff; width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:.78rem; font-weight:700; flex-shrink:0; }
+    .ch-title { flex:1; font-weight:600; font-size:.95rem; color:var(--green-900); }
+    .chapter-body { padding:18px; display:none; color:var(--grey-600); font-size:.9rem; line-height:1.75; }
+    .chapter-body.open { display:block; }
+
+    /* SENSOR */
+    .sensor-panel { background:linear-gradient(135deg,var(--green-900),var(--green-800)); border-radius:var(--radius-lg); padding:28px; color:var(--white); margin-bottom:24px; }
+    .sensor-panel h2 { font-family:var(--font-display); color:var(--wheat-400); margin-bottom:16px; }
+    .live-dot { display:inline-block; width:8px; height:8px; background:var(--green-400); border-radius:50%; margin-right:6px; animation:pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(1.4)} }
+    .gauge-track { width:100%; height:14px; border-radius:7px; background:rgba(255,255,255,.15); overflow:hidden; margin-top:12px; }
+    .gauge-fill { height:100%; border-radius:7px; background:linear-gradient(90deg,var(--green-500),var(--green-400)); transition:width .6s ease; }
+    .alert-item { padding:12px; border-radius:var(--radius-sm); margin-bottom:8px; font-size:.85rem; }
+    .alert-item.low  { background:#fef6ec; border-left:4px solid var(--warning); }
+    .alert-item.high { background:#eaf4fb; border-left:4px solid var(--info); }
+
+    /* BUYER */
+    .buyers-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:16px; }
+    .buyer-card { background:var(--white); border:1px solid var(--grey-200); border-radius:var(--radius-md); padding:18px; }
+    .buyer-card h4 { font-family:var(--font-display); color:var(--green-900); margin-bottom:6px; }
+    .listing-card { background:var(--white); border:1px solid var(--grey-200); border-radius:var(--radius-md); padding:20px; position:relative; overflow:hidden; }
+    .listing-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg,var(--wheat-400),var(--wheat-600)); }
+    .listing-card h4 { font-family:var(--font-display); color:var(--green-900); margin-bottom:6px; }
+    .card-meta { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; font-size:.82rem; color:var(--grey-600); }
+    .suggestion-box { background:linear-gradient(135deg,var(--green-50),var(--wheat-100)); border:1px solid var(--green-200); border-left:4px solid var(--green-500); border-radius:var(--radius-md); padding:16px 20px; font-size:.9rem; color:var(--green-900); line-height:1.6; margin-top:12px; }
+
+    /* ALERT BANNER */
+    .alert-banner { padding:10px 16px; border-radius:var(--radius-sm); margin-bottom:12px; font-size:.88rem; border-left:4px solid; display:flex; align-items:flex-start; gap:10px; }
+    .alert-banner.error { background:#fdf2f2; border-color:var(--danger); color:var(--danger); }
+
+    /* MODAL */
+    .modal-backdrop { position:fixed; inset:0; background:rgba(26,58,42,.5); z-index:1000; display:flex; align-items:center; justify-content:center; opacity:0; pointer-events:none; transition:opacity .2s; }
+    .modal-backdrop.open { opacity:1; pointer-events:all; }
+    .modal { background:var(--white); border-radius:var(--radius-lg); padding:32px; width:min(520px,94vw); box-shadow:var(--shadow-lg); transform:scale(.95); transition:transform .2s; }
+    .modal-backdrop.open .modal { transform:scale(1); }
+    .modal-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; }
+    .modal-header h2 { font-family:var(--font-display); font-size:1.2rem; color:var(--green-900); }
+    .modal-close { background:none; border:none; color:var(--grey-400); font-size:1.4rem; line-height:1; padding:4px; }
+
+    /* TOAST */
+    #toast-container { position:fixed; bottom:24px; right:24px; z-index:9999; display:flex; flex-direction:column; gap:10px; }
+    .toast { background:var(--green-900); color:var(--white); padding:12px 20px; border-radius:var(--radius-md); box-shadow:var(--shadow-lg); font-size:.88rem; max-width:320px; animation:tin .3s ease; border-left:4px solid var(--green-400); }
+    .toast.error { border-left-color:var(--danger); }
+    .toast.warning { border-left-color:var(--warning); }
+    @keyframes tin { from{transform:translateX(30px);opacity:0} to{transform:none;opacity:1} }
+    .empty-state { text-align:center; padding:48px 24px; color:var(--grey-400); }
+    .empty-state .ei { font-size:3rem; margin-bottom:12px; }
+
+    ::-webkit-scrollbar { width:6px; }
+    ::-webkit-scrollbar-thumb { background:var(--green-200); border-radius:3px; }
+
+    @media(max-width:800px) {
+      .auth-page { grid-template-columns:1fr; }
+      .auth-panel-left { display:none; }
+      .app-shell { grid-template-columns:1fr; }
+      .sidebar { display:none; }
+      .main-content { grid-column:1; }
+      .grid-2 { grid-template-columns:1fr; }
+      .form-row { grid-template-columns:1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════ SCREEN: LOGIN ══════════════ -->
+<div id="screen-login" class="screen active">
+  <div class="auth-lang-bar">
+    <div class="lang-selector">
+      <button class="lang-btn" onclick="toggleLangDropdown(this)">
+        <span class="flag" id="auth-lang-flag">🇮🇳</span>
+        <span id="auth-lang-label">English</span> ▾
+      </button>
+      <div class="lang-dropdown" id="auth-lang-dropdown"></div>
+    </div>
+  </div>
+  <div class="auth-page">
+    <div class="auth-panel-left">
+      <div class="tagline" id="login-tagline">Grow Smarter.<br><em>Farm Better.</em></div>
+      <p class="sub-text" id="login-subtext">AgriHelper brings together farmers, learners, and buyers on one intelligent platform — from seed to sale.</p>
+      <div class="features">
+        <div class="feature-item"><span>📚</span> <span data-i18n="feature1">Structured crop knowledge library</span></div>
+        <div class="feature-item"><span>💰</span> <span data-i18n="feature2">Expense &amp; profit tracking</span></div>
+        <div class="feature-item"><span>📡</span> <span data-i18n="feature3">Real-time soil moisture sensors</span></div>
+        <div class="feature-item"><span>🤝</span> <span data-i18n="feature4">Connect farmers with buyers</span></div>
+      </div>
+    </div>
+    <div class="auth-panel-right">
+      <div class="auth-box">
+        <h2 data-i18n="loginTitle">Welcome back</h2>
+        <p class="auth-subtitle" data-i18n="loginSubtitle">Sign in to your AgriHelper account</p>
+        <div id="login-error" class="alert-banner error" style="display:none;"></div>
+        <div class="form-group">
+          <label data-i18n="emailLabel">Email Address</label>
+          <input type="email" id="login-email" class="form-control" placeholder="you@example.com">
+        </div>
+        <div class="form-group">
+          <label data-i18n="passwordLabel">Password</label>
+          <input type="password" id="login-password" class="form-control" placeholder="••••••••">
+        </div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;margin-bottom:8px;" onclick="doLogin()" data-i18n="signInBtn">Sign In</button>
+        <p class="auth-link"><span data-i18n="noAccount">Don't have an account?</span> <a onclick="goTo('screen-register')" data-i18n="createFree">Create one free</a></p>
+        <div style="margin-top:24px;padding:16px;background:var(--green-50);border-radius:var(--radius-md);border:1px solid var(--green-200);">
+          <p style="font-size:.78rem;font-weight:600;color:var(--green-700);margin-bottom:10px;text-transform:uppercase;letter-spacing:.04em;" data-i18n="demoTitle">🚀 Quick Demo — click to fill</p>
+          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;">
+            <button class="btn btn-secondary btn-sm" onclick="fillLogin('learner@demo.com','demo123')">📚 <span data-i18n="rolelearner">Learner</span></button>
+            <button class="btn btn-secondary btn-sm" onclick="fillLogin('farmer@demo.com','demo123')">👨‍🌾 <span data-i18n="rolefarmer">Farmer</span></button>
+            <button class="btn btn-secondary btn-sm" onclick="fillLogin('premium@demo.com','demo123')">📡 <span data-i18n="rolepremium">Premium</span></button>
+            <button class="btn btn-secondary btn-sm" onclick="fillLogin('buyer@demo.com','demo123')">🏪 <span data-i18n="rolebuyer">Buyer</span></button>
+          </div>
+          <p style="font-size:.72rem;color:var(--grey-400);margin-top:8px;text-align:center;" data-i18n="demoNote">All demo passwords: demo123</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ SCREEN: REGISTER ══════════════ -->
+<div id="screen-register" class="screen">
+  <div class="auth-lang-bar">
+    <div class="lang-selector">
+      <button class="lang-btn" onclick="toggleLangDropdown(this)">
+        <span class="flag" id="reg-lang-flag">🇮🇳</span>
+        <span id="reg-lang-label">English</span> ▾
+      </button>
+      <div class="lang-dropdown" id="reg-lang-dropdown"></div>
+    </div>
+  </div>
+  <div class="auth-page">
+    <div class="auth-panel-left">
+      <div class="tagline"><span data-i18n="registerTagline1">Join the</span><br><em>AgriHelper</em><br><span data-i18n="registerTagline2">Community</span></div>
+      <p class="sub-text" data-i18n="registerSub">Choose your role and start your journey.</p>
+    </div>
+    <div class="auth-panel-right scroll">
+      <div class="auth-box">
+        <h2 data-i18n="createAccount">Create Account</h2>
+        <p class="auth-subtitle" data-i18n="selectRole">Select your role to get started</p>
+        <div class="role-selector">
+          <div class="role-opt" data-role="learner" onclick="selectRole(this)"><div class="role-icon">📚</div><div class="role-name" data-i18n="rolelearner">Learner</div><div class="role-desc" data-i18n="learnerdesc">Browse crop knowledge</div></div>
+          <div class="role-opt" data-role="farmer" onclick="selectRole(this)"><div class="role-icon">👨‍🌾</div><div class="role-name" data-i18n="rolefarmer">Farmer</div><div class="role-desc" data-i18n="farmerdesc">Track crops &amp; finances</div></div>
+          <div class="role-opt" data-role="premium_farmer" onclick="selectRole(this)"><div class="role-icon">📡</div><div class="role-name" data-i18n="rolepremium">Premium Farmer</div><div class="role-desc" data-i18n="premiumdesc">Sensor + all farmer features</div></div>
+          <div class="role-opt" data-role="buyer" onclick="selectRole(this)"><div class="role-icon">🏪</div><div class="role-name" data-i18n="rolebuyer">Buyer</div><div class="role-desc" data-i18n="buyerdesc">Post purchase listings</div></div>
+        </div>
+        <div id="reg-error" class="alert-banner error" style="display:none;"></div>
+        <div class="form-row">
+          <div class="form-group"><label data-i18n="fullName">Full Name *</label><input id="reg-name" class="form-control" placeholder="Your name"></div>
+          <div class="form-group"><label data-i18n="phone">Phone</label><input id="reg-phone" class="form-control" placeholder="+91 XXXXX"></div>
+        </div>
+        <div class="form-group"><label data-i18n="emailLabel">Email *</label><input type="email" id="reg-email" class="form-control" placeholder="you@example.com"></div>
+        <div class="form-row">
+          <div class="form-group"><label data-i18n="passwordLabel">Password *</label><input type="password" id="reg-password" class="form-control" placeholder="Min 6 chars"></div>
+          <div class="form-group"><label data-i18n="location">Location</label><input id="reg-location" class="form-control" placeholder="District, State"></div>
+        </div>
+        <div class="farmer-fields card" id="farmer-extra" style="margin-bottom:16px;background:var(--green-50);border-color:var(--green-200);">
+          <p style="font-size:.8rem;font-weight:600;color:var(--green-700);margin-bottom:14px;text-transform:uppercase;letter-spacing:.05em;" data-i18n="cropDetails">🌱 Crop Details</p>
+          <div class="form-row">
+            <div class="form-group"><label data-i18n="cropName">Crop Name *</label><input id="reg-crop" class="form-control"></div>
+            <div class="form-group"><label data-i18n="variety">Variety</label><input id="reg-variety" class="form-control"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label data-i18n="landArea">Land (acres)</label><input type="number" id="reg-area" class="form-control" step="0.01"></div>
+            <div class="form-group"><label data-i18n="sowingDate">Sowing Date</label><input type="date" id="reg-sow" class="form-control"></div>
+          </div>
+        </div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="doRegister()" data-i18n="createAccount">Create Account</button>
+        <p class="auth-link"><span data-i18n="haveAccount">Already have an account?</span> <a onclick="goTo('screen-login')" data-i18n="signInBtn">Sign in</a></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ SCREEN: LEARNER ══════════════ -->
+<div id="screen-learner" class="screen">
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="logo">Agri<span>Helper</span></div>
+      <div class="spacer"></div>
+      <div class="user-info">
+        <div class="lang-selector">
+          <button class="lang-btn" onclick="toggleLangDropdown(this)">
+            <span class="flag" id="l-lang-flag">🇮🇳</span>
+            <span id="l-lang-label">EN</span> ▾
+          </button>
+          <div class="lang-dropdown" id="l-lang-dropdown"></div>
+        </div>
+        <div class="avatar" id="l-avatar">LN</div>
+        <span id="l-name">Learner</span>
+        <span class="role-badge" data-i18n="rolelearner">Learner</span>
+        <button class="btn-logout" onclick="doLogout()" data-i18n="logout">Logout</button>
+      </div>
+    </header>
+    <aside class="sidebar">
+      <div class="nav-section-label" data-i18n="learningNav">Learning</div>
+      <nav>
+        <a class="active" onclick="switchSec('learner','library',this)"><span class="nav-icon">📚</span> <span data-i18n="cropLibrary">Crop Library</span></a>
+        <a onclick="switchSec('learner','progress',this)"><span class="nav-icon">📈</span> <span data-i18n="myProgress">My Progress</span></a>
+      </nav>
+    </aside>
+    <main class="main-content">
+      <div class="dash-section active" id="learner-library">
+        <div class="page-header"><h1 data-i18n="cropLibrary">Crop Knowledge Library</h1><p data-i18n="cropLibraryDesc">Select a crop to explore its growth timeline, varieties, and recommended inputs.</p></div>
+        <div class="crop-grid">
+          <div class="crop-card" onclick="showCrop('rice')"><div class="crop-icon-big">🌾</div><h3 data-i18n="cropRice">Rice</h3><p data-i18n="cropRiceDesc">Staple cereal grown in flooded paddies.</p><div class="timeline-tag">⏱ 90-150 <span data-i18n="days">days</span></div></div>
+          <div class="crop-card" onclick="showCrop('wheat')"><div class="crop-icon-big">🌿</div><h3 data-i18n="cropWheat">Wheat</h3><p data-i18n="cropWheatDesc">Cool-season cereal, major global food crop.</p><div class="timeline-tag">⏱ 100-130 <span data-i18n="days">days</span></div></div>
+          <div class="crop-card" onclick="showCrop('tomato')"><div class="crop-icon-big">🍅</div><h3 data-i18n="cropTomato">Tomato</h3><p data-i18n="cropTomatoDesc">Warm-season fruit, high commercial value.</p><div class="timeline-tag">⏱ 60-85 <span data-i18n="days">days</span></div></div>
+          <div class="crop-card" onclick="showCrop('cotton')"><div class="crop-icon-big">☁️</div><h3 data-i18n="cropCotton">Cotton</h3><p data-i18n="cropCottonDesc">Fiber crop requiring long warm season.</p><div class="timeline-tag">⏱ 150-180 <span data-i18n="days">days</span></div></div>
+          <div class="crop-card" onclick="showCrop('maize')"><div class="crop-icon-big">🌽</div><h3 data-i18n="cropMaize">Maize</h3><p data-i18n="cropMaizeDesc">Versatile cereal for food, feed, industry.</p><div class="timeline-tag">⏱ 90-120 <span data-i18n="days">days</span></div></div>
+        </div>
+        <div id="crop-detail" style="display:none;margin-top:28px;">
+          <button class="btn btn-secondary btn-sm" onclick="hideCrop()" style="margin-bottom:16px;">← <span data-i18n="backBtn">Back</span></button>
+          <div class="card" id="crop-detail-content"></div>
+        </div>
+      </div>
+      <div class="dash-section" id="learner-progress">
+        <div class="page-header"><h1 data-i18n="myProgress">My Progress</h1><p data-i18n="progressDesc">Crops you've explored.</p></div>
+        <div class="card" id="progress-card"><div class="empty-state"><div class="ei">🎯</div><p data-i18n="progressEmpty">Click a crop card to start learning.</p></div></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ══════════════ SCREEN: FARMER ══════════════ -->
+<div id="screen-farmer" class="screen">
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="logo">Agri<span>Helper</span></div>
+      <div class="spacer"></div>
+      <div class="user-info">
+        <div class="lang-selector">
+          <button class="lang-btn" onclick="toggleLangDropdown(this)">
+            <span class="flag" id="f-lang-flag">🇮🇳</span>
+            <span id="f-lang-label">EN</span> ▾
+          </button>
+          <div class="lang-dropdown" id="f-lang-dropdown"></div>
+        </div>
+        <div class="avatar" id="f-avatar">FM</div>
+        <span id="f-name">Farmer</span>
+        <span class="role-badge" data-i18n="rolefarmer">Farmer</span>
+        <button class="btn-logout" onclick="doLogout()" data-i18n="logout">Logout</button>
+      </div>
+    </header>
+    <aside class="sidebar">
+      <div class="nav-section-label" data-i18n="farmNav">Farm</div>
+      <nav>
+        <a class="active" onclick="switchSec('farmer','overview',this)"><span class="nav-icon">🏡</span> <span data-i18n="overview">Overview</span></a>
+        <a onclick="switchSec('farmer','expenses',this)"><span class="nav-icon">💸</span> <span data-i18n="expenses">Expenses</span></a>
+        <a onclick="switchSec('farmer','financials',this)"><span class="nav-icon">📊</span> <span data-i18n="financials">Financials</span></a>
+        <a onclick="switchSec('farmer','buyers',this)"><span class="nav-icon">🤝</span> <span data-i18n="findBuyers">Find Buyers</span></a>
+        <a onclick="switchSec('farmer','messages',this)"><span class="nav-icon">✉️</span> <span data-i18n="messages">Messages</span></a>
+      </nav>
+    </aside>
+    <main class="main-content">
+      <div class="dash-section active" id="farmer-overview">
+        <div class="page-header"><h1 id="f-welcome">Good day, Farmer</h1><p data-i18n="farmOverviewDesc">Your farm at a glance</p></div>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-label" data-i18n="totalInvestment">Total Investment</div><div class="stat-value">₹48,250</div><div class="stat-sub" data-i18n="sixEntries">6 expense entries</div></div>
+          <div class="stat-card wheat"><div class="stat-label" data-i18n="expectedRevenue">Expected Revenue</div><div class="stat-value">₹80,000</div><div class="stat-sub">4,000 kg × ₹20</div></div>
+          <div class="stat-card"><div class="stat-label" data-i18n="expectedProfit">Expected Profit</div><div class="stat-value" style="color:var(--green-600)">₹31,750</div><div class="stat-sub">ROI 65.8%</div></div>
+          <div class="stat-card info"><div class="stat-label" data-i18n="crop">Crop</div><div class="stat-value" style="font-size:1.1rem" data-i18n="cropRice">Rice</div><div class="stat-sub">Basmati 370 · 4.5 ac</div></div>
+        </div>
+        <div class="grid-2">
+          <div class="card"><div class="card-title" data-i18n="farmProfile">🌱 Farm Profile</div><div style="font-size:.88rem;color:var(--grey-600);line-height:2.2"><div><strong data-i18n="crop">Crop:</strong> <span data-i18n="cropRice">Rice</span> (Basmati 370)</div><div><strong data-i18n="landArea">Area:</strong> 4.5 <span data-i18n="acres">acres</span></div><div><strong data-i18n="sowingDate">Sowing:</strong> 15 Jun 2025</div><div><strong data-i18n="harvest">Harvest:</strong> 20 Oct 2025</div></div></div>
+          <div class="card"><div class="card-title" data-i18n="suggestion">💡 Suggestion</div><div class="suggestion-box" data-i18n="suggestionText">On track for ₹31,750 profit (ROI 65.8%). Irrigation costs (₹20,400) are 42% of investment — consider a solar pump next season.</div></div>
+        </div>
+      </div>
+      <div class="dash-section" id="farmer-expenses">
+        <div class="page-header"><h1 data-i18n="expenseTracker">Expense Tracker</h1><p data-i18n="expenseTrackerDesc">Log all farm input purchases</p></div>
+        <div style="display:flex;justify-content:flex-end;margin-bottom:16px;"><button class="btn btn-primary" onclick="openModal('expense-modal')">+ <span data-i18n="addExpense">Add Expense</span></button></div>
+        <div class="card"><div class="table-wrap"><table><thead><tr><th data-i18n="date">Date</th><th data-i18n="category">Category</th><th data-i18n="item">Item</th><th data-i18n="qty">Qty</th><th data-i18n="unitPrice">Unit Price</th><th data-i18n="total">Total</th><th></th></tr></thead><tbody>
+          <tr><td>15 Jun 2025</td><td><span class="badge badge-green" data-i18n="catSeeds">seeds</span></td><td>Basmati 370 seeds</td><td>50 kg</td><td>₹120</td><td><strong>₹6,000</strong></td><td><button class="btn btn-danger btn-sm" onclick="toast(t('deleted'),'warning')">✕</button></td></tr>
+          <tr><td>20 Jun 2025</td><td><span class="badge badge-green" data-i18n="catFertilizer">fertilizer</span></td><td>Urea bags</td><td>8 bags</td><td>₹310</td><td><strong>₹2,480</strong></td><td><button class="btn btn-danger btn-sm" onclick="toast(t('deleted'),'warning')">✕</button></td></tr>
+          <tr><td>01 Jul 2025</td><td><span class="badge badge-green" data-i18n="catLabour">labour</span></td><td>Transplanting labour</td><td>20 days</td><td>₹500</td><td><strong>₹10,000</strong></td><td><button class="btn btn-danger btn-sm" onclick="toast(t('deleted'),'warning')">✕</button></td></tr>
+          <tr><td>15 Jul 2025</td><td><span class="badge badge-green" data-i18n="catIrrigation">irrigation</span></td><td>Pump diesel</td><td>120 L</td><td>₹170</td><td><strong>₹20,400</strong></td><td><button class="btn btn-danger btn-sm" onclick="toast(t('deleted'),'warning')">✕</button></td></tr>
+        </tbody></table></div></div>
+      </div>
+      <div class="dash-section" id="farmer-financials">
+        <div class="page-header"><h1 data-i18n="financialAnalysis">Financial Analysis</h1></div>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-label" data-i18n="totalInvestment">Investment</div><div class="stat-value">₹48,250</div></div>
+          <div class="stat-card wheat"><div class="stat-label" data-i18n="expectedRevenue">Expected Revenue</div><div class="stat-value">₹80,000</div></div>
+          <div class="stat-card"><div class="stat-label" data-i18n="expectedProfit">Expected Profit</div><div class="stat-value" style="color:var(--green-600)">₹31,750</div></div>
+          <div class="stat-card info"><div class="stat-label">ROI</div><div class="stat-value">65.8%</div></div>
+        </div>
+      </div>
+      <div class="dash-section" id="farmer-buyers">
+        <div class="page-header"><h1 data-i18n="findBuyers">Find Buyers</h1><p data-i18n="findBuyersDesc">Active listings from registered buyers</p></div>
+        <div class="buyers-grid">
+          <div class="buyer-card"><h4>🌾 <span data-i18n="cropRice">Basmati Rice</span></h4><div class="card-meta"><span>📦 20,000 kg</span><span>💰 ₹28/kg</span><span>📍 Delhi</span></div><p style="font-size:.82rem;color:var(--grey-600)">Grade A, moisture &lt;14%</p><div style="margin-top:12px;display:flex;gap:8px;align-items:center"><span style="font-size:.82rem;color:var(--grey-600)">GrainTraders Pvt Ltd</span><button class="btn btn-primary btn-sm" onclick="openModal('msg-modal')">✉ <span data-i18n="contact">Contact</span></button></div></div>
+        </div>
+      </div>
+      <div class="dash-section" id="farmer-messages">
+        <div class="page-header"><h1 data-i18n="messages">Messages</h1></div>
+        <div class="grid-2">
+          <div class="card"><div class="card-title">📥 <span data-i18n="inbox">Inbox</span></div><div style="border-bottom:1px solid var(--grey-200);padding:10px 0;font-size:.85rem"><strong data-i18n="msgSubject1">Re: Basmati Rice availability</strong><div style="color:var(--grey-600)" data-i18n="msgBody1">Hello, we are looking for 10 tonnes of Grade A Basmati…</div><div style="color:var(--grey-400);font-size:.75rem;margin-top:4px">GrainTraders · 05 Mar 2026</div></div></div>
+          <div class="card"><div class="card-title">📤 <span data-i18n="sent">Sent</span></div><div class="empty-state" style="padding:20px 0"><div class="ei" style="font-size:2rem">📤</div><p data-i18n="noSentMessages">No sent messages.</p></div></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ══════════════ SCREEN: PREMIUM FARMER ══════════════ -->
+<div id="screen-premium_farmer" class="screen">
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="logo">Agri<span>Helper</span></div>
+      <div class="spacer"></div>
+      <div class="user-info">
+        <div class="lang-selector">
+          <button class="lang-btn" onclick="toggleLangDropdown(this)">
+            <span class="flag" id="p-lang-flag">🇮🇳</span>
+            <span id="p-lang-label">EN</span> ▾
+          </button>
+          <div class="lang-dropdown" id="p-lang-dropdown"></div>
+        </div>
+        <div class="avatar" id="p-avatar">PF</div>
+        <span id="p-name">Premium Farmer</span>
+        <span class="premium-badge">★ PREMIUM</span>
+        <button class="btn-logout" onclick="doLogout()" data-i18n="logout">Logout</button>
+      </div>
+    </header>
+    <aside class="sidebar">
+      <div class="nav-section-label">Premium</div>
+      <nav><a class="active" onclick="switchSec('premium_farmer','sensor',this)"><span class="nav-icon">📡</span> <span data-i18n="soilSensor">Soil Sensor</span></a></nav>
+      <div class="nav-section-label" data-i18n="farmNav">Farm</div>
+      <nav>
+        <a onclick="switchSec('premium_farmer','p-overview',this)"><span class="nav-icon">🏡</span> <span data-i18n="overview">Overview</span></a>
+        <a onclick="switchSec('premium_farmer','p-expenses',this)"><span class="nav-icon">💸</span> <span data-i18n="expenses">Expenses</span></a>
+        <a onclick="switchSec('premium_farmer','p-financials',this)"><span class="nav-icon">📊</span> <span data-i18n="financials">Financials</span></a>
+        <a onclick="switchSec('premium_farmer','p-buyers',this)"><span class="nav-icon">🤝</span> <span data-i18n="findBuyers">Find Buyers</span></a>
+      </nav>
+    </aside>
+    <main class="main-content">
+      <div class="dash-section active" id="premium_farmer-sensor">
+        <div class="page-header"><h1 data-i18n="soilSensor">Soil Moisture Sensor</h1><p data-i18n="sensorDesc">Real-time data and automated threshold alerts</p></div>
+        <div class="sensor-panel">
+          <h2><span class="live-dot"></span> <span data-i18n="liveReadings">Live Readings</span></h2>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px">
+            <div><div style="font-size:.75rem;color:#88c4a4;margin-bottom:4px" data-i18n="moisture">MOISTURE</div><div style="font-size:2rem;font-weight:700;font-family:var(--font-display)">58.4%</div><div style="font-size:.78rem;color:var(--green-200);margin-top:4px">Sensor: SENSOR-01</div></div>
+            <div><div style="font-size:.75rem;color:#88c4a4;margin-bottom:4px" data-i18n="temperature">TEMPERATURE</div><div style="font-size:2rem;font-weight:700;font-family:var(--font-display)">29.2°C</div></div>
+            <div><div style="font-size:.75rem;color:#88c4a4;margin-bottom:4px" data-i18n="lastReading">LAST READING</div><div style="font-size:.88rem;margin-top:4px">07 Mar 2026 · 14:32</div></div>
+          </div>
+          <div style="margin-top:20px">
+            <div style="display:flex;justify-content:space-between;font-size:.78rem;color:#88c4a4;margin-bottom:6px"><span>0%</span><span data-i18n="optimalZone">Optimal Zone (30–80%)</span><span>100%</span></div>
+            <div class="gauge-track"><div class="gauge-fill" id="gauge-fill" style="width:58.4%"></div></div>
+            <div style="text-align:center;color:var(--green-200);font-size:.82rem;margin-top:6px" id="gauge-label" data-i18n="optimalMoisture">✓ Optimal moisture level</div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title" data-i18n="alerts">⚠️ Alerts</div>
+            <div class="alert-item low"><strong data-i18n="lowMoistureAlert">⚠️ Low moisture — SENSOR-01: 24.1%</strong><div style="font-size:.72rem;color:var(--grey-600);margin-top:4px" data-i18n="irrigateSoon">Consider irrigation soon · 06 Mar 2026</div></div>
+            <div class="alert-item high"><strong data-i18n="highMoistureAlert">⚠️ High moisture — SENSOR-01: 83.7%</strong><div style="font-size:.72rem;color:var(--grey-600);margin-top:4px" data-i18n="checkDrainage">Check drainage · 04 Mar 2026</div></div>
+          </div>
+          <div class="card">
+            <div class="card-title" data-i18n="simulate">🧪 Simulate Sensor Reading</div>
+            <div class="form-row"><div class="form-group"><label data-i18n="sensorId">Sensor ID</label><input class="form-control" id="sim-sensor" value="SENSOR-01"></div><div class="form-group"><label data-i18n="moisturePct">Moisture %</label><input type="number" class="form-control" id="sim-moisture" value="45.5" step="0.1"></div></div>
+            <div class="form-group"><label data-i18n="tempC">Temperature °C</label><input type="number" class="form-control" id="sim-temp" value="28.2" step="0.1"></div>
+            <button class="btn btn-primary" onclick="simulateReading()" data-i18n="postReading">Post Reading</button>
+          </div>
+        </div>
+      </div>
+      <div class="dash-section" id="premium_farmer-p-overview">
+        <div class="page-header"><h1 id="p-welcome">Good day, Premium Farmer</h1><p data-i18n="cottonFarm">Managing your Cotton farm</p></div>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-label" data-i18n="totalInvestment">Investment</div><div class="stat-value">₹62,800</div></div>
+          <div class="stat-card wheat"><div class="stat-label" data-i18n="expectedRevenue">Expected Revenue</div><div class="stat-value">₹1,10,000</div></div>
+          <div class="stat-card"><div class="stat-label" data-i18n="moisture">Moisture</div><div class="stat-value">58.4%</div><div class="stat-sub" data-i18n="optimalLabel">✓ Optimal</div></div>
+          <div class="stat-card info"><div class="stat-label" data-i18n="crop">Crop</div><div class="stat-value" style="font-size:1.1rem" data-i18n="cropCotton">Cotton</div><div class="stat-sub">Bt Cotton · 8 acres</div></div>
+        </div>
+      </div>
+      <div class="dash-section" id="premium_farmer-p-expenses">
+        <div class="page-header"><h1 data-i18n="expenseTracker">Expense Tracker</h1></div>
+        <div class="card"><div class="table-wrap"><table><thead><tr><th data-i18n="date">Date</th><th data-i18n="category">Category</th><th data-i18n="item">Item</th><th data-i18n="total">Total</th></tr></thead><tbody>
+          <tr><td>10 Jun</td><td><span class="badge badge-green" data-i18n="catSeeds">seeds</span></td><td>Bt Cotton seeds</td><td><strong>₹12,000</strong></td></tr>
+        </tbody></table></div></div>
+      </div>
+      <div class="dash-section" id="premium_farmer-p-financials">
+        <div class="page-header"><h1 data-i18n="financialAnalysis">Financial Analysis</h1></div>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-label" data-i18n="totalInvestment">Investment</div><div class="stat-value">₹62,800</div></div>
+          <div class="stat-card wheat"><div class="stat-label" data-i18n="expectedRevenue">Expected Revenue</div><div class="stat-value">₹1,10,000</div></div>
+          <div class="stat-card"><div class="stat-label" data-i18n="expectedProfit">Profit</div><div class="stat-value" style="color:var(--green-600)">₹47,200</div></div>
+          <div class="stat-card info"><div class="stat-label">ROI</div><div class="stat-value">75.2%</div></div>
+        </div>
+      </div>
+      <div class="dash-section" id="premium_farmer-p-buyers">
+        <div class="page-header"><h1 data-i18n="findBuyers">Find Buyers</h1></div>
+        <div class="buyers-grid"><div class="buyer-card"><h4>☁️ <span data-i18n="cropCotton">Cotton</span></h4><div class="card-meta"><span>📦 50,000 kg</span><span>💰 ₹65/kg</span><span>📍 Mumbai</span></div><button class="btn btn-primary btn-sm" style="margin-top:10px" onclick="toast(t('msgSent'))">✉ <span data-i18n="contact">Contact</span></button></div></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ══════════════ SCREEN: BUYER ══════════════ -->
+<div id="screen-buyer" class="screen">
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="logo">Agri<span>Helper</span></div>
+      <div class="spacer"></div>
+      <div class="user-info">
+        <div class="lang-selector">
+          <button class="lang-btn" onclick="toggleLangDropdown(this)">
+            <span class="flag" id="b-lang-flag">🇮🇳</span>
+            <span id="b-lang-label">EN</span> ▾
+          </button>
+          <div class="lang-dropdown" id="b-lang-dropdown"></div>
+        </div>
+        <div class="avatar" id="b-avatar">GT</div>
+        <span id="b-name">Buyer</span>
+        <span class="role-badge" data-i18n="rolebuyer">Buyer</span>
+        <button class="btn-logout" onclick="doLogout()" data-i18n="logout">Logout</button>
+      </div>
+    </header>
+    <aside class="sidebar">
+      <div class="nav-section-label" data-i18n="marketplace">Marketplace</div>
+      <nav>
+        <a class="active" onclick="switchSec('buyer','listings',this)"><span class="nav-icon">📋</span> <span data-i18n="myListings">My Listings</span></a>
+        <a onclick="switchSec('buyer','b-messages',this)"><span class="nav-icon">✉️</span> <span data-i18n="messages">Messages</span></a>
+      </nav>
+    </aside>
+    <main class="main-content">
+      <div class="dash-section active" id="buyer-listings">
+        <div class="page-header"><h1 data-i18n="myListings">My Purchase Listings</h1><p data-i18n="listingsDesc">Post what you want to buy — farmers will contact you</p></div>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-label" data-i18n="activeListings">Active Listings</div><div class="stat-value">3</div></div>
+          <div class="stat-card wheat"><div class="stat-label" data-i18n="totalQty">Total Quantity</div><div class="stat-value" style="font-size:1.2rem">55,000 kg</div></div>
+          <div class="stat-card info"><div class="stat-label" data-i18n="messages">Messages</div><div class="stat-value">2</div></div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-bottom:16px"><button class="btn btn-primary" onclick="openModal('listing-modal')">+ <span data-i18n="newListing">New Listing</span></button></div>
+        <div class="buyers-grid">
+          <div class="listing-card"><h4>🌾 <span data-i18n="cropRice">Basmati Rice</span></h4><div class="card-meta"><span>📦 20,000 kg</span><span>💰 ₹28/kg</span><span>📍 Delhi</span></div><p style="font-size:.82rem;color:var(--grey-600);margin-bottom:10px" data-i18n="gradeA">Grade A, moisture &lt;14%</p><div style="display:flex;justify-content:space-between;align-items:center"><span class="badge badge-green" data-i18n="active">Active</span><div style="display:flex;gap:6px"><button class="btn btn-secondary btn-sm" onclick="toast(t('editOpened'))"><span data-i18n="edit">Edit</span></button><button class="btn btn-danger btn-sm" onclick="toast(t('deleted'),'warning')"><span data-i18n="delete">Delete</span></button></div></div></div>
+          <div class="listing-card"><h4>🌿 <span data-i18n="cropWheat">Wheat</span></h4><div class="card-meta"><span>📦 25,000 kg</span><span>💰 ₹22/kg</span><span>📍 Punjab</span></div><p style="font-size:.82rem;color:var(--grey-600);margin-bottom:10px">Protein &gt;11%</p><div style="display:flex;justify-content:space-between;align-items:center"><span class="badge badge-green" data-i18n="active">Active</span><div style="display:flex;gap:6px"><button class="btn btn-secondary btn-sm" onclick="toast(t('editOpened'))"><span data-i18n="edit">Edit</span></button><button class="btn btn-danger btn-sm" onclick="toast(t('deleted'),'warning')"><span data-i18n="delete">Delete</span></button></div></div></div>
+          <div class="listing-card"><h4>🍅 <span data-i18n="cropTomato">Tomato</span></h4><div class="card-meta"><span>📦 10,000 kg</span><span>💰 ₹18/kg</span><span>📍 Maharashtra</span></div><p style="font-size:.82rem;color:var(--grey-600);margin-bottom:10px">Fresh, firm.</p><div style="display:flex;justify-content:space-between;align-items:center"><span class="badge badge-green" data-i18n="active">Active</span><div style="display:flex;gap:6px"><button class="btn btn-secondary btn-sm" onclick="toast(t('editOpened'))"><span data-i18n="edit">Edit</span></button><button class="btn btn-danger btn-sm" onclick="toast(t('deleted'),'warning')"><span data-i18n="delete">Delete</span></button></div></div></div>
+        </div>
+      </div>
+      <div class="dash-section" id="buyer-b-messages">
+        <div class="page-header"><h1 data-i18n="messages">Messages</h1></div>
+        <div class="grid-2">
+          <div class="card"><div class="card-title">📥 <span data-i18n="inbox">Inbox</span> <span class="badge badge-wheat">2 <span data-i18n="new">New</span></span></div>
+            <div style="border-bottom:1px solid var(--grey-200);padding:10px 0;font-size:.85rem"><div style="display:flex;justify-content:space-between"><strong data-i18n="msgSubject1">Re: Basmati Rice available</strong><span class="badge badge-wheat" data-i18n="new">New</span></div><div style="color:var(--grey-600)" data-i18n="msgBody1">Hello, I grow Basmati 370 on 4.5 acres…</div><div style="color:var(--grey-400);font-size:.75rem;margin-top:2px">Ravi Kumar · 06 Mar 2026</div></div>
+          </div>
+          <div class="card"><div class="card-title">📤 <span data-i18n="sent">Sent</span></div><div class="empty-state" style="padding:24px 0"><div class="ei" style="font-size:2rem">📤</div><p data-i18n="noSentMessages">No sent messages.</p></div></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-backdrop" id="expense-modal">
+  <div class="modal">
+    <div class="modal-header"><h2 data-i18n="addExpense">Add Expense</h2><button class="modal-close" onclick="closeModal('expense-modal')">×</button></div>
+    <div class="form-row"><div class="form-group"><label data-i18n="category">Category</label><select class="form-control"><option data-i18n="catSeeds">seeds</option><option data-i18n="catFertilizer">fertilizer</option><option data-i18n="catPesticide">pesticide</option><option data-i18n="catLabour">labour</option><option data-i18n="catIrrigation">irrigation</option></select></div><div class="form-group"><label data-i18n="date">Date</label><input type="date" class="form-control"></div></div>
+    <div class="form-group"><label data-i18n="item">Item Name</label><input class="form-control"></div>
+    <div class="form-row"><div class="form-group"><label data-i18n="qty">Quantity</label><input type="number" class="form-control"></div><div class="form-group"><label>Unit</label><input class="form-control" placeholder="kg / L / bags"></div></div>
+    <div class="form-group"><label data-i18n="unitPrice">Unit Price (₹)</label><input type="number" class="form-control"></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="closeModal('expense-modal');toast(t('expenseAdded'))" data-i18n="addExpense">Add Expense</button>
+  </div>
+</div>
+<div class="modal-backdrop" id="listing-modal">
+  <div class="modal">
+    <div class="modal-header"><h2 data-i18n="newListing">New Listing</h2><button class="modal-close" onclick="closeModal('listing-modal')">×</button></div>
+    <div class="form-row"><div class="form-group"><label data-i18n="cropName">Crop Name *</label><input class="form-control"></div><div class="form-group"><label data-i18n="variety">Variety</label><input class="form-control"></div></div>
+    <div class="form-row"><div class="form-group"><label data-i18n="totalQty">Quantity (kg) *</label><input type="number" class="form-control"></div><div class="form-group"><label>Max Price/kg (₹)</label><input type="number" class="form-control"></div></div>
+    <div class="form-group"><label data-i18n="location">Location</label><input class="form-control"></div>
+    <div class="form-group"><label>Quality Notes</label><textarea class="form-control" rows="2"></textarea></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="closeModal('listing-modal');toast(t('listingCreated'))" data-i18n="createListing">Create Listing</button>
+  </div>
+</div>
+<div class="modal-backdrop" id="msg-modal">
+  <div class="modal">
+    <div class="modal-header"><h2 data-i18n="sendMessage">Send Message</h2><button class="modal-close" onclick="closeModal('msg-modal')">×</button></div>
+    <div class="form-group"><label data-i18n="toLabel">To</label><input class="form-control" value="GrainTraders Pvt Ltd" readonly></div>
+    <div class="form-group"><label data-i18n="subject">Subject</label><input class="form-control"></div>
+    <div class="form-group"><label data-i18n="messageLabel">Message</label><textarea class="form-control" rows="4"></textarea></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="closeModal('msg-modal');toast(t('msgSent'))" data-i18n="sendBtn">Send</button>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script>
+// ══════════════════════════════════════════════════
+// TRANSLATIONS
+// ══════════════════════════════════════════════════
+const LANGS = [
+  { code:'en',  label:'English',    native:'English',    flag:'🇬🇧' },
+  { code:'ta',  label:'Tamil',      native:'தமிழ்',       flag:'🇮🇳' },
+  { code:'ml',  label:'Malayalam',  native:'മലയാളം',     flag:'🇮🇳' },
+  { code:'kn',  label:'Kannada',    native:'ಕನ್ನಡ',       flag:'🇮🇳' },
+  { code:'te',  label:'Telugu',     native:'తెలుగు',      flag:'🇮🇳' },
+  { code:'hi',  label:'Hindi',      native:'हिंदी',       flag:'🇮🇳' },
+];
+
+const I18N = {
+  en: {
+    loginTitle:'Welcome back', loginSubtitle:'Sign in to your AgriHelper account',
+    emailLabel:'Email Address', passwordLabel:'Password', signInBtn:'Sign In',
+    noAccount:"Don't have an account?", createFree:'Create one free',
+    haveAccount:'Already have an account?',
+    demoTitle:'🚀 Quick Demo — click to fill', demoNote:'All demo passwords: demo123',
+    registerTagline1:'Join the', registerTagline2:'Community',
+    registerSub:'Choose your role and start your journey.',
+    createAccount:'Create Account', selectRole:'Select your role to get started',
+    rolelearner:'Learner', rolefarmer:'Farmer', rolepremium:'Premium Farmer', rolebuyer:'Buyer',
+    learnerdesc:'Browse crop knowledge', farmerdesc:'Track crops & finances',
+    premiumdesc:'Sensor + all farmer features', buyerdesc:'Post purchase listings',
+    fullName:'Full Name *', phone:'Phone', location:'Location',
+    cropDetails:'🌱 Crop Details', cropName:'Crop Name *', variety:'Variety',
+    landArea:'Land (acres)', sowingDate:'Sowing Date', acres:'acres', harvest:'Harvest',
+    logout:'Logout', learningNav:'Learning', farmNav:'Farm',
+    cropLibrary:'Crop Library', cropLibraryDesc:'Select a crop to explore its growth timeline, varieties, and recommended inputs.',
+    myProgress:'My Progress', progressDesc:"Crops you've explored.",
+    progressEmpty:'Click a crop card to start learning.', backBtn:'Back',
+    days:'days',
+    cropRice:'Rice', cropRiceDesc:'Staple cereal grown in flooded paddies.',
+    cropWheat:'Wheat', cropWheatDesc:'Cool-season cereal, major global food crop.',
+    cropTomato:'Tomato', cropTomatoDesc:'Warm-season fruit, high commercial value.',
+    cropCotton:'Cotton', cropCottonDesc:'Fiber crop requiring long warm season.',
+    cropMaize:'Maize', cropMaizeDesc:'Versatile cereal for food, feed, industry.',
+    overview:'Overview', expenses:'Expenses', financials:'Financials',
+    findBuyers:'Find Buyers', messages:'Messages',
+    farmOverviewDesc:'Your farm at a glance',
+    totalInvestment:'Total Investment', expectedRevenue:'Expected Revenue',
+    expectedProfit:'Expected Profit', crop:'Crop', farmProfile:'🌱 Farm Profile',
+    suggestion:'💡 Suggestion', suggestionText:'On track for ₹31,750 profit (ROI 65.8%). Irrigation costs (₹20,400) are 42% of investment — consider a solar pump next season.',
+    expenseTracker:'Expense Tracker', expenseTrackerDesc:'Log all farm input purchases',
+    addExpense:'Add Expense', date:'Date', category:'Category', item:'Item',
+    qty:'Qty', unitPrice:'Unit Price', total:'Total',
+    catSeeds:'seeds', catFertilizer:'fertilizer', catPesticide:'pesticide',
+    catLabour:'labour', catIrrigation:'irrigation',
+    financialAnalysis:'Financial Analysis',
+    findBuyersDesc:'Active listings from registered buyers',
+    contact:'Contact', inbox:'Inbox', sent:'Sent', new:'New',
+    noSentMessages:'No sent messages.', msgSubject1:'Re: Basmati Rice availability',
+    msgBody1:'Hello, we are looking for 10 tonnes of Grade A Basmati…',
+    soilSensor:'Soil Moisture Sensor', sensorDesc:'Real-time data and automated threshold alerts',
+    liveReadings:'Live Readings', moisture:'MOISTURE', temperature:'TEMPERATURE',
+    lastReading:'LAST READING', optimalZone:'Optimal Zone (30–80%)',
+    optimalMoisture:'✓ Optimal moisture level', optimalLabel:'✓ Optimal',
+    alerts:'⚠️ Alerts', lowMoistureAlert:'⚠️ Low moisture — SENSOR-01: 24.1%',
+    irrigateSoon:'Consider irrigation soon · 06 Mar 2026',
+    highMoistureAlert:'⚠️ High moisture — SENSOR-01: 83.7%',
+    checkDrainage:'Check drainage · 04 Mar 2026',
+    simulate:'🧪 Simulate Sensor Reading', sensorId:'Sensor ID',
+    moisturePct:'Moisture %', tempC:'Temperature °C', postReading:'Post Reading',
+    cottonFarm:'Managing your Cotton farm',
+    marketplace:'Marketplace', myListings:'My Purchase Listings',
+    listingsDesc:'Post what you want to buy — farmers will contact you',
+    activeListings:'Active Listings', totalQty:'Total Quantity',
+    newListing:'New Listing', createListing:'Create Listing',
+    gradeA:'Grade A, moisture <14%', active:'Active', edit:'Edit', delete:'Delete',
+    addExpense:'Add Expense', sendMessage:'Send Message',
+    toLabel:'To', subject:'Subject', messageLabel:'Message', sendBtn:'Send',
+    sixEntries:'6 expense entries', feature1:'Structured crop knowledge library',
+    feature2:'Expense & profit tracking', feature3:'Real-time soil moisture sensors',
+    feature4:'Connect farmers with buyers',
+    // toasts
+    deleted:'Deleted', editOpened:'Edit form opened!', expenseAdded:'Expense added!',
+    listingCreated:'Listing created!', msgSent:'Message sent!',
+    welcomeBack:'Welcome back', loggedOut:'Logged out successfully',
+    accountCreated:'Account created! Welcome',
+    invalidLogin:'Invalid email or password.', emptyLogin:'Please enter your email and password.',
+    selectRoleErr:'Please select a role.', nameRequired:'Full name is required.',
+    emailRequired:'Email is required.', passwordTooShort:'Password must be at least 6 characters.',
+    emailExists:'Email already registered.',
+    lowAlertMsg:'⚠ Low moisture alert', highAlertMsg:'⚠ High moisture alert',
+    optimalPosted:'✓ Reading posted — Optimal',
+    studiedCrops:"You've studied", cropsSuffix:'crop(s):', learningModules:'📖 Learning Modules',
+  },
+  ta: {
+    loginTitle:'மீண்டும் வரவேற்கிறோம்', loginSubtitle:'உங்கள் AgriHelper கணக்கில் உள்நுழைக',
+    emailLabel:'மின்னஞ்சல் முகவரி', passwordLabel:'கடவுச்சொல்', signInBtn:'உள்நுழை',
+    noAccount:'கணக்கு இல்லையா?', createFree:'இலவசமாக உருவாக்கவும்',
+    haveAccount:'ஏற்கனவே கணக்கு உள்ளதா?',
+    demoTitle:'🚀 விரைவு டெமோ — கிளிக் செய்யவும்', demoNote:'அனைத்து டெமோ கடவுச்சொற்களும்: demo123',
+    registerTagline1:'சேருங்கள்', registerTagline2:'சமூகம்',
+    registerSub:'உங்கள் பங்கை தேர்ந்தெடுங்கள்.',
+    createAccount:'கணக்கு உருவாக்கவும்', selectRole:'தொடங்க உங்கள் பங்கை தேர்வு செய்யவும்',
+    rolelearner:'கற்பவர்', rolefarmer:'விவசாயி', rolepremium:'பிரீமியம் விவசாயி', rolebuyer:'வாங்குபவர்',
+    learnerdesc:'பயிர் அறிவை உலாவுக', farmerdesc:'பயிர் & நிதியை கண்காணிக்கவும்',
+    premiumdesc:'சென்சார் + அனைத்து விவசாய அம்சங்களும்', buyerdesc:'கொள்முதல் பட்டியல்களை இடுக',
+    fullName:'முழு பெயர் *', phone:'தொலைபேசி', location:'இடம்',
+    cropDetails:'🌱 பயிர் விவரங்கள்', cropName:'பயிர் பெயர் *', variety:'வகை',
+    landArea:'நிலம் (ஏக்கர்)', sowingDate:'விதைப்பு தேதி', acres:'ஏக்கர்', harvest:'அறுவடை',
+    logout:'வெளியேறு', learningNav:'கற்றல்', farmNav:'பண்ணை',
+    cropLibrary:'பயிர் அறிவு நூலகம்', cropLibraryDesc:'பயிரை தேர்ந்தெடுத்து வளர்ச்சி காலம், வகைகள் மற்றும் பரிந்துரைகளை அறியுங்கள்.',
+    myProgress:'என் முன்னேற்றம்', progressDesc:'நீங்கள் ஆராய்ந்த பயிர்கள்.',
+    progressEmpty:'கற்கத் தொடங்க ஒரு பயிர் அட்டையை கிளிக் செய்யவும்.', backBtn:'திரும்பு',
+    days:'நாட்கள்',
+    cropRice:'நெல்', cropRiceDesc:'வெள்ளத்தில் விளையும் முக்கிய தானியம்.',
+    cropWheat:'கோதுமை', cropWheatDesc:'குளிர்கால தானியம், முக்கிய உணவுப் பயிர்.',
+    cropTomato:'தக்காளி', cropTomatoDesc:'வெப்பகால பழம், அதிக வணிக மதிப்பு.',
+    cropCotton:'பருத்தி', cropCottonDesc:'நீண்ட வெப்ப காலம் தேவைப்படும் நார்ப் பயிர்.',
+    cropMaize:'மக்காச்சோளம்', cropMaizeDesc:'உணவு, தீவனம் மற்றும் தொழிலுக்கான பன்முக தானியம்.',
+    overview:'கண்ணோட்டம்', expenses:'செலவுகள்', financials:'நிதி',
+    findBuyers:'வாங்குபவர்களை கண்டறி', messages:'செய்திகள்',
+    farmOverviewDesc:'உங்கள் பண்ணை ஒரு பார்வையில்',
+    totalInvestment:'மொத்த முதலீடு', expectedRevenue:'எதிர்பார்க்கப்படும் வருவாய்',
+    expectedProfit:'எதிர்பார்க்கப்படும் இலாபம்', crop:'பயிர்', farmProfile:'🌱 பண்ணை சுயவிவரம்',
+    suggestion:'💡 பரிந்துரை', suggestionText:'₹31,750 இலாபத்திற்கு (ROI 65.8%) தயாராக உள்ளீர்கள். நீர்பாசன செலவு (₹20,400) மொத்த முதலீட்டின் 42% — அடுத்த சீசனில் சோலார் பம்பை கருத்தில் கொள்ளுங்கள்.',
+    expenseTracker:'செலவு கண்காணிப்பு', expenseTrackerDesc:'அனைத்து பண்ணை உள்ளீடு கொள்முதல்களை பதிவு செய்யவும்',
+    addExpense:'செலவு சேர்', date:'தேதி', category:'வகை', item:'பொருள்',
+    qty:'அளவு', unitPrice:'ஒரு யூனிட் விலை', total:'மொத்தம்',
+    catSeeds:'விதைகள்', catFertilizer:'உரம்', catPesticide:'பூச்சிக்கொல்லி',
+    catLabour:'தொழிலாளர்', catIrrigation:'நீர்ப்பாசனம்',
+    financialAnalysis:'நிதி பகுப்பாய்வு',
+    findBuyersDesc:'பதிவுசெய்யப்பட்ட வாங்குபவர்களிடமிருந்து செயல்திட்டங்கள்',
+    contact:'தொடர்பு', inbox:'இன்பாக்ஸ்', sent:'அனுப்பியது', new:'புதியது',
+    noSentMessages:'அனுப்பிய செய்திகள் இல்லை.', msgSubject1:'Re: பாஸ்மதி அரிசி கிடைக்கும்',
+    msgBody1:'வணக்கம், நாங்கள் 10 டன் தரம் A பாஸ்மதி தேடுகிறோம்…',
+    soilSensor:'மண் ஈரப்பத சென்சார்', sensorDesc:'நேரடி தரவு மற்றும் தானியங்கி எச்சரிக்கைகள்',
+    liveReadings:'நேரடி அளவீடுகள்', moisture:'ஈரப்பதம்', temperature:'வெப்பநிலை',
+    lastReading:'கடைசி அளவீடு', optimalZone:'உகந்த மண்டலம் (30–80%)',
+    optimalMoisture:'✓ உகந்த ஈரப்பத நிலை', optimalLabel:'✓ உகந்தது',
+    alerts:'⚠️ எச்சரிக்கைகள்', lowMoistureAlert:'⚠️ குறைந்த ஈரப்பதம் — SENSOR-01: 24.1%',
+    irrigateSoon:'விரைவில் நீர்ப்பாசனம் செய்யுங்கள் · 06 மார்ச் 2026',
+    highMoistureAlert:'⚠️ அதிக ஈரப்பதம் — SENSOR-01: 83.7%',
+    checkDrainage:'வடிகால் சரிபார்க்கவும் · 04 மார்ச் 2026',
+    simulate:'🧪 சென்சார் அளவீடு உருவகப்படுத்தவும்', sensorId:'சென்சார் ID',
+    moisturePct:'ஈரப்பதம் %', tempC:'வெப்பநிலை °C', postReading:'அளவீடு இடுக',
+    cottonFarm:'உங்கள் பருத்தி பண்ணையை நிர்வகித்தல்',
+    marketplace:'சந்தை', myListings:'என் கொள்முதல் பட்டியல்கள்',
+    listingsDesc:'நீங்கள் வாங்க விரும்புவதை இடுக — விவசாயிகள் தொடர்பு கொள்வார்கள்',
+    activeListings:'செயல்திறன் பட்டியல்கள்', totalQty:'மொத்த அளவு',
+    newListing:'புதிய பட்டியல்', createListing:'பட்டியல் உருவாக்கு',
+    gradeA:'தரம் A, ஈரப்பதம் <14%', active:'செயலில்', edit:'திருத்து', delete:'நீக்கு',
+    sendMessage:'செய்தி அனுப்பு', toLabel:'பெறுநர்', subject:'விஷயம்',
+    messageLabel:'செய்தி', sendBtn:'அனுப்பு',
+    sixEntries:'6 செலவு உள்ளீடுகள்', feature1:'கட்டமைக்கப்பட்ட பயிர் அறிவு நூலகம்',
+    feature2:'செலவு & இலாப கண்காணிப்பு', feature3:'நேரடி மண் ஈரப்பத சென்சார்',
+    feature4:'விவசாயிகளை வாங்குபவர்களுடன் இணைக்கவும்',
+    deleted:'நீக்கப்பட்டது', editOpened:'திருத்தும் படிவம் திறந்தது!', expenseAdded:'செலவு சேர்க்கப்பட்டது!',
+    listingCreated:'பட்டியல் உருவாக்கப்பட்டது!', msgSent:'செய்தி அனுப்பப்பட்டது!',
+    welcomeBack:'மீண்டும் வரவேற்கிறோம்', loggedOut:'வெளியேறல் வெற்றிகரமாக முடிந்தது',
+    accountCreated:'கணக்கு உருவாக்கப்பட்டது! வரவேற்கிறோம்',
+    invalidLogin:'தவறான மின்னஞ்சல் அல்லது கடவுச்சொல்.', emptyLogin:'மின்னஞ்சல் மற்றும் கடவுச்சொல் உள்ளிடவும்.',
+    selectRoleErr:'ஒரு பங்கை தேர்ந்தெடுங்கள்.', nameRequired:'முழு பெயர் தேவை.',
+    emailRequired:'மின்னஞ்சல் தேவை.', passwordTooShort:'கடவுச்சொல் குறைந்தது 6 எழுத்துகள் இருக்க வேண்டும்.',
+    emailExists:'மின்னஞ்சல் ஏற்கனவே பதிவுசெய்யப்பட்டது.',
+    lowAlertMsg:'⚠ குறைந்த ஈரப்பத எச்சரிக்கை', highAlertMsg:'⚠ அதிக ஈரப்பத எச்சரிக்கை',
+    optimalPosted:'✓ அளவீடு இடப்பட்டது — உகந்தது',
+    studiedCrops:'நீங்கள் கற்றீர்கள்', cropsSuffix:'பயிர்(கள்):', learningModules:'📖 கற்றல் தொகுதிகள்',
+  },
+  ml: {
+    loginTitle:'തിരിച്ചു സ്വാഗതം', loginSubtitle:'നിങ്ങളുടെ AgriHelper അക്കൗണ്ടിൽ സൈൻ ഇൻ ചെയ്യുക',
+    emailLabel:'ഇമെയിൽ വിലാസം', passwordLabel:'പാസ്‌വേഡ്', signInBtn:'സൈൻ ഇൻ',
+    noAccount:'അക്കൗണ്ടില്ലേ?', createFree:'സൗജന്യമായി സൃഷ്ടിക്കുക',
+    haveAccount:'ഇതിനകം അക്കൗണ്ടുണ്ടോ?',
+    demoTitle:'🚀 ദ്രുത ഡെമോ', demoNote:'എല്ലാ ഡെമോ പാസ്‌വേഡുകളും: demo123',
+    registerTagline1:'ചേരുക', registerTagline2:'കമ്മ്യൂണിറ്റിയിൽ',
+    registerSub:'നിങ്ങളുടെ റോൾ തിരഞ്ഞെടുക്കുക.',
+    createAccount:'അക്കൗണ്ട് സൃഷ്ടിക്കുക', selectRole:'ആരംഭിക്കാൻ റോൾ തിരഞ്ഞെടുക്കുക',
+    rolelearner:'പഠിതാവ്', rolefarmer:'കർഷകൻ', rolepremium:'പ്രീമിയം കർഷകൻ', rolebuyer:'വാങ്ങുന്നയാൾ',
+    learnerdesc:'വിള അറിവ് ബ്രൗസ് ചെയ്യുക', farmerdesc:'വിളകളും ധനകാര്യവും ട്രാക്ക് ചെയ്യുക',
+    premiumdesc:'സെൻസർ + എല്ലാ കർഷക സവിശേഷതകളും', buyerdesc:'വാങ്ങൽ ലിസ്റ്റുകൾ പോസ്റ്റ് ചെയ്യുക',
+    fullName:'മുഴുവൻ പേര് *', phone:'ഫോൺ', location:'സ്ഥലം',
+    cropDetails:'🌱 വിള വിവരങ്ങൾ', cropName:'വിള പേര് *', variety:'ഇനം',
+    landArea:'ഭൂമി (ഏക്കർ)', sowingDate:'വിതക്കൽ തീയതി', acres:'ഏക്കർ', harvest:'വിളവെടുപ്പ്',
+    logout:'ലോഗ്ഔട്ട്', learningNav:'പഠനം', farmNav:'ഫാം',
+    cropLibrary:'വിള അറിവ് ലൈബ്രറി', cropLibraryDesc:'വളർച്ചാ കാലക്രമം, ഇനങ്ങൾ, ശുപാർശകൾ അറിയാൻ ഒരു വിള തിരഞ്ഞെടുക്കുക.',
+    myProgress:'എന്റെ പുരോഗതി', progressDesc:'നിങ്ങൾ പര്യവേക്ഷണം ചെയ്ത വിളകൾ.',
+    progressEmpty:'പഠനം ആരംഭിക്കാൻ ഒരു വിള കാർഡ് ക്ലിക്ക് ചെയ്യുക.', backBtn:'തിരിക',
+    days:'ദിവസം',
+    cropRice:'നെല്ല്', cropRiceDesc:'വെള്ളക്കെട്ടിൽ വളരുന്ന ധാന്യം.',
+    cropWheat:'ഗോതമ്പ്', cropWheatDesc:'ശൈത്യകാല ധാന്യം, പ്രധാന ഭക്ഷ്യ വിള.',
+    cropTomato:'തക്കാളി', cropTomatoDesc:'ചൂടുകാല പഴം, ഉയർന്ന വ്യാപാര മൂല്യം.',
+    cropCotton:'പരുത്തി', cropCottonDesc:'നീണ്ട ചൂടുകാലം ആവശ്യമായ നാർ വിള.',
+    cropMaize:'ചോളം', cropMaizeDesc:'ഭക്ഷണം, തീറ്റ, വ്യവസായം എന്നിവയ്ക്കുള്ള ധാന്യം.',
+    overview:'അവലോകനം', expenses:'ചെലവുകൾ', financials:'ധനകാര്യം',
+    findBuyers:'വാങ്ങുന്നവരെ കണ്ടെത്തുക', messages:'സന്ദേശങ്ങൾ',
+    farmOverviewDesc:'നിങ്ങളുടെ ഫാം ഒറ്റ നോട്ടത്തിൽ',
+    totalInvestment:'മൊത്തം നിക്ഷേപം', expectedRevenue:'പ്രതീക്ഷിത വരുമാനം',
+    expectedProfit:'പ്രതീക്ഷിത ലാഭം', crop:'വിള', farmProfile:'🌱 ഫാം പ്രൊഫൈൽ',
+    suggestion:'💡 നിർദ്ദേശം', suggestionText:'₹31,750 ലാഭത്തിന് (ROI 65.8%) തയ്യാറാണ്. ജലസേചന ചെലവ് (₹20,400) നിക്ഷേപത്തിന്റെ 42% — അടുത്ത സീസണിൽ സോളാർ പമ്പ് പരിഗണിക്കുക.',
+    expenseTracker:'ചെലവ് ട്രാക്കർ', expenseTrackerDesc:'എല്ലാ ഫാം ഇൻപുട്ട് വാങ്ങലുകളും രേഖപ്പെടുത്തുക',
+    addExpense:'ചെലവ് ചേർക്കുക', date:'തീയതി', category:'വിഭാഗം', item:'ഇനം',
+    qty:'അളവ്', unitPrice:'യൂണിറ്റ് വില', total:'ആകെ',
+    catSeeds:'വിത്തുകൾ', catFertilizer:'വളം', catPesticide:'കീടനാശിനി',
+    catLabour:'തൊഴിൽ', catIrrigation:'ജലസേചനം',
+    financialAnalysis:'ധനകാര്യ വിശകലനം',
+    findBuyersDesc:'രജിസ്ട്രേഡ് വാങ്ങുന്നവരിൽ നിന്നുള്ള ലിസ്റ്റുകൾ',
+    contact:'ബന്ധപ്പെടുക', inbox:'ഇൻബോക്സ്', sent:'അയച്ചത്', new:'പുതിയത്',
+    noSentMessages:'അയച്ച സന്ദേശങ്ങൾ ഇല്ല.', msgSubject1:'Re: ബാസ്മതി അരി ലഭ്യത',
+    msgBody1:'ഹലോ, ഞങ്ങൾ 10 ടൺ ഗ്രേഡ് A ബാസ്മതി തേടുന്നു…',
+    soilSensor:'മണ്ണ് ഈർപ്പ സെൻസർ', sensorDesc:'തത്സമയ ഡാറ്റയും സ്വയം അലേർട്ടുകളും',
+    liveReadings:'തത്സമയ റീഡിംഗുകൾ', moisture:'ഈർപ്പം', temperature:'താപനില',
+    lastReading:'അവസാന റീഡിംഗ്', optimalZone:'ഒപ്റ്റിമൽ സോൺ (30–80%)',
+    optimalMoisture:'✓ ഒപ്റ്റിമൽ ഈർപ്പ നില', optimalLabel:'✓ ഒപ്റ്റിമൽ',
+    alerts:'⚠️ അലേർട്ടുകൾ', lowMoistureAlert:'⚠️ കുറഞ്ഞ ഈർപ്പം — SENSOR-01: 24.1%',
+    irrigateSoon:'ഉടൻ ജലസേചനം നടത്തുക · 06 മാർ 2026',
+    highMoistureAlert:'⚠️ ഉയർന്ന ഈർപ്പം — SENSOR-01: 83.7%',
+    checkDrainage:'ഡ്രെയിനേജ് പരിശോധിക്കുക · 04 മാർ 2026',
+    simulate:'🧪 സെൻസർ റീഡിംഗ് സിമുലേറ്റ് ചെയ്യുക', sensorId:'സെൻസർ ID',
+    moisturePct:'ഈർപ്പം %', tempC:'താപനില °C', postReading:'റീഡിംഗ് പോസ്റ്റ് ചെയ്യുക',
+    cottonFarm:'നിങ്ങളുടെ പരുത്തി ഫാം നിയന്ത്രിക്കുക',
+    marketplace:'മാർക്കറ്റ്‌പ്ലേസ്', myListings:'എന്റെ വാങ്ങൽ ലിസ്റ്റുകൾ',
+    listingsDesc:'നിങ്ങൾ വാങ്ങാൻ ആഗ്രഹിക്കുന്നത് പോസ്റ്റ് ചെയ്യുക',
+    activeListings:'സജീവ ലിസ്റ്റുകൾ', totalQty:'മൊത്തം അളവ്',
+    newListing:'പുതിയ ലിസ്റ്റ്', createListing:'ലിസ്റ്റ് സൃഷ്ടിക്കുക',
+    gradeA:'ഗ്രേഡ് A, ഈർപ്പം <14%', active:'സജീവം', edit:'എഡിറ്റ്', delete:'ഇല്ലാതാക്കുക',
+    sendMessage:'സന്ദേശം അയക്കുക', toLabel:'ലേക്ക്', subject:'വിഷയം',
+    messageLabel:'സന്ദേശം', sendBtn:'അയക്കുക',
+    sixEntries:'6 ചെലവ് എൻട്രികൾ', feature1:'ഘടനാപ്പെടുത്തിയ വിള അറിവ് ലൈബ്രറി',
+    feature2:'ചെലവ് & ലാഭ ട്രാക്കിംഗ്', feature3:'തത്സമയ മണ്ണ് ഈർപ്പ സെൻസർ',
+    feature4:'കർഷകരെ വാങ്ങുന്നവരുമായി ബന്ധിപ്പിക്കുക',
+    deleted:'ഇല്ലാതാക്കി', editOpened:'എഡിറ്റ് ഫോം തുറന്നു!', expenseAdded:'ചെലവ് ചേർത്തു!',
+    listingCreated:'ലിസ്റ്റ് സൃഷ്ടിച്ചു!', msgSent:'സന്ദേശം അയച്ചു!',
+    welcomeBack:'തിരിച്ചു സ്വാഗതം', loggedOut:'ലോഗൗട്ട് വിജയകരമായി',
+    accountCreated:'അക്കൗണ്ട് സൃഷ്ടിച്ചു! സ്വാഗതം',
+    invalidLogin:'തെറ്റായ ഇമെയിൽ അല്ലെങ്കിൽ പാസ്‌വേഡ്.', emptyLogin:'ഇമെയിലും പാസ്‌വേഡും നൽകുക.',
+    selectRoleErr:'ഒരു റോൾ തിരഞ്ഞെടുക്കുക.', nameRequired:'മുഴുവൻ പേര് ആവശ്യമാണ്.',
+    emailRequired:'ഇമെയിൽ ആവശ്യമാണ്.', passwordTooShort:'പാസ്‌വേഡ് കുറഞ്ഞത് 6 അക്ഷരങ്ങൾ ഉണ്ടായിരിക്കണം.',
+    emailExists:'ഇമെയിൽ ഇതിനകം രജിസ്ട്രേഡ് ആണ്.',
+    lowAlertMsg:'⚠ കുറഞ്ഞ ഈർപ്പ അലേർട്ട്', highAlertMsg:'⚠ ഉയർന്ന ഈർപ്പ അലേർട്ട്',
+    optimalPosted:'✓ റീഡിംഗ് പോസ്റ്റ് ചെയ്തു — ഒപ്റ്റിമൽ',
+    studiedCrops:'നിങ്ങൾ പഠിച്ചു', cropsSuffix:'വിള(കൾ):', learningModules:'📖 പഠന മൊഡ്യൂളുകൾ',
+  },
+  kn: {
+    loginTitle:'ಮತ್ತೆ ಸ್ವಾಗತ', loginSubtitle:'ನಿಮ್ಮ AgriHelper ಖಾತೆಗೆ ಸೈನ್ ಇನ್ ಮಾಡಿ',
+    emailLabel:'ಇಮೇಲ್ ವಿಳಾಸ', passwordLabel:'ಪಾಸ್‌ವರ್ಡ್', signInBtn:'ಸೈನ್ ಇನ್',
+    noAccount:'ಖಾತೆ ಇಲ್ಲವೇ?', createFree:'ಉಚಿತವಾಗಿ ರಚಿಸಿ',
+    haveAccount:'ಈಗಾಗಲೇ ಖಾತೆ ಇದೆಯೇ?',
+    demoTitle:'🚀 ತ್ವರಿತ ಡೆಮೋ', demoNote:'ಎಲ್ಲಾ ಡೆಮೋ ಪಾಸ್‌ವರ್ಡ್‌ಗಳು: demo123',
+    registerTagline1:'ಸೇರಿ', registerTagline2:'ಸಮುದಾಯ',
+    registerSub:'ನಿಮ್ಮ ಪಾತ್ರ ಆಯ್ಕೆ ಮಾಡಿ.',
+    createAccount:'ಖಾತೆ ರಚಿಸಿ', selectRole:'ಪ್ರಾರಂಭಿಸಲು ನಿಮ್ಮ ಪಾತ್ರ ಆಯ್ಕೆ ಮಾಡಿ',
+    rolelearner:'ಕಲಿಯುವವರು', rolefarmer:'ರೈತ', rolepremium:'ಪ್ರೀಮಿಯಂ ರೈತ', rolebuyer:'ಖರೀದಿದಾರ',
+    learnerdesc:'ಬೆಳೆ ಜ್ಞಾನ ಬ್ರೌಸ್ ಮಾಡಿ', farmerdesc:'ಬೆಳೆ ಮತ್ತು ಹಣಕಾಸು ಟ್ರ್ಯಾಕ್ ಮಾಡಿ',
+    premiumdesc:'ಸೆನ್ಸರ್ + ಎಲ್ಲಾ ರೈತ ವೈಶಿಷ್ಟ್ಯಗಳು', buyerdesc:'ಖರೀದಿ ಪಟ್ಟಿಗಳನ್ನು ಪೋಸ್ಟ್ ಮಾಡಿ',
+    fullName:'ಪೂರ್ಣ ಹೆಸರು *', phone:'ಫೋನ್', location:'ಸ್ಥಳ',
+    cropDetails:'🌱 ಬೆಳೆ ವಿವರಗಳು', cropName:'ಬೆಳೆ ಹೆಸರು *', variety:'ತಳಿ',
+    landArea:'ಭೂಮಿ (ಎಕರೆ)', sowingDate:'ಬಿತ್ತನೆ ದಿನಾಂಕ', acres:'ಎಕರೆ', harvest:'ಕಟಾವು',
+    logout:'ಲಾಗ್ ಔಟ್', learningNav:'ಕಲಿಕೆ', farmNav:'ಫಾರ್ಮ್',
+    cropLibrary:'ಬೆಳೆ ಜ್ಞಾನ ಗ್ರಂಥಾಲಯ', cropLibraryDesc:'ಬೆಳವಣಿಗೆ ಸಮಯ, ತಳಿಗಳು ಮತ್ತು ಶಿಫಾರಸ್ಸುಗಳನ್ನು ತಿಳಿಯಲು ಒಂದು ಬೆಳೆ ಆಯ್ಕೆ ಮಾಡಿ.',
+    myProgress:'ನನ್ನ ಪ್ರಗತಿ', progressDesc:'ನೀವು ಅನ್ವೇಷಿಸಿದ ಬೆಳೆಗಳು.',
+    progressEmpty:'ಕಲಿಯಲು ಪ್ರಾರಂಭಿಸಲು ಒಂದು ಬೆಳೆ ಕಾರ್ಡ್ ಕ್ಲಿಕ್ ಮಾಡಿ.', backBtn:'ಹಿಂದೆ',
+    days:'ದಿನಗಳು',
+    cropRice:'ಭತ್ತ', cropRiceDesc:'ನೀರಿನ ಗದ್ದೆಯಲ್ಲಿ ಬೆಳೆಯುವ ಧಾನ್ಯ.',
+    cropWheat:'ಗೋಧಿ', cropWheatDesc:'ಶೀತಕಾಲ ಧಾನ್ಯ, ಪ್ರಮುಖ ಆಹಾರ ಬೆಳೆ.',
+    cropTomato:'ಟೊಮ್ಯಾಟೊ', cropTomatoDesc:'ಬೇಸಿಗೆ ಹಣ್ಣು, ಹೆಚ್ಚಿನ ವ್ಯಾಪಾರ ಮೌಲ್ಯ.',
+    cropCotton:'ಹತ್ತಿ', cropCottonDesc:'ದೀರ್ಘ ಬೆಚ್ಚಗಿನ ಋತು ಅಗತ್ಯವಿರುವ ನಾರು ಬೆಳೆ.',
+    cropMaize:'ಜೋಳ', cropMaizeDesc:'ಆಹಾರ, ಮೇವು ಮತ್ತು ಉದ್ಯಮಕ್ಕಾಗಿ ಧಾನ್ಯ.',
+    overview:'ಅವಲೋಕನ', expenses:'ಖರ್ಚುಗಳು', financials:'ಹಣಕಾಸು',
+    findBuyers:'ಖರೀದಿದಾರರನ್ನು ಹುಡುಕಿ', messages:'ಸಂದೇಶಗಳು',
+    farmOverviewDesc:'ನಿಮ್ಮ ಫಾರ್ಮ್ ಒಂದು ನೋಟದಲ್ಲಿ',
+    totalInvestment:'ಒಟ್ಟು ಹೂಡಿಕೆ', expectedRevenue:'ನಿರೀಕ್ಷಿತ ಆದಾಯ',
+    expectedProfit:'ನಿರೀಕ್ಷಿತ ಲಾಭ', crop:'ಬೆಳೆ', farmProfile:'🌱 ಫಾರ್ಮ್ ಪ್ರೊಫೈಲ್',
+    suggestion:'💡 ಸಲಹೆ', suggestionText:'₹31,750 ಲಾಭ (ROI 65.8%) ಸಾಧಿಸಲು ತಯಾರಾಗಿದ್ದೀರಿ. ನೀರಾವರಿ ವೆಚ್ಚ (₹20,400) ಹೂಡಿಕೆಯ 42% — ಮುಂದಿನ ಋತುವಿನಲ್ಲಿ ಸೌರ ಪಂಪ್ ಪರಿಗಣಿಸಿ.',
+    expenseTracker:'ಖರ್ಚು ಟ್ರ್ಯಾಕರ್', expenseTrackerDesc:'ಎಲ್ಲಾ ಫಾರ್ಮ್ ಇನ್‌ಪುಟ್ ಖರೀದಿಗಳನ್ನು ದಾಖಲಿಸಿ',
+    addExpense:'ಖರ್ಚು ಸೇರಿಸಿ', date:'ದಿನಾಂಕ', category:'ವರ್ಗ', item:'ಐಟಂ',
+    qty:'ಪ್ರಮಾಣ', unitPrice:'ಯೂನಿಟ್ ಬೆಲೆ', total:'ಒಟ್ಟು',
+    catSeeds:'ಬೀಜಗಳು', catFertilizer:'ಗೊಬ್ಬರ', catPesticide:'ಕೀಟನಾಶಕ',
+    catLabour:'ಕಾರ್ಮಿಕ', catIrrigation:'ನೀರಾವರಿ',
+    financialAnalysis:'ಹಣಕಾಸು ವಿಶ್ಲೇಷಣೆ',
+    findBuyersDesc:'ನೋಂದಾಯಿತ ಖರೀದಿದಾರರ ಸಕ್ರಿಯ ಪಟ್ಟಿಗಳು',
+    contact:'ಸಂಪರ್ಕ', inbox:'ಇನ್‌ಬಾಕ್ಸ್', sent:'ಕಳುಹಿಸಿದ', new:'ಹೊಸ',
+    noSentMessages:'ಕಳುಹಿಸಿದ ಸಂದೇಶಗಳಿಲ್ಲ.', msgSubject1:'Re: ಬಾಸ್ಮತಿ ಅಕ್ಕಿ ಲಭ್ಯತೆ',
+    msgBody1:'ನಮಸ್ಕಾರ, ನಾವು 10 ಟನ್ ಗ್ರೇಡ್ A ಬಾಸ್ಮತಿ ಹುಡುಕುತ್ತಿದ್ದೇವೆ…',
+    soilSensor:'ಮಣ್ಣಿನ ತೇವಾಂಶ ಸೆನ್ಸರ್', sensorDesc:'ನೈಜ ಸಮಯ ಡೇಟಾ ಮತ್ತು ಸ್ವಯಂಚಾಲಿತ ಎಚ್ಚರಿಕೆಗಳು',
+    liveReadings:'ನೇರ ರೀಡಿಂಗ್‌ಗಳು', moisture:'ತೇವಾಂಶ', temperature:'ತಾಪಮಾನ',
+    lastReading:'ಕೊನೆಯ ರೀಡಿಂಗ್', optimalZone:'ಸೂಕ್ತ ವಲಯ (30–80%)',
+    optimalMoisture:'✓ ಸೂಕ್ತ ತೇವಾಂಶ ಮಟ್ಟ', optimalLabel:'✓ ಸೂಕ್ತ',
+    alerts:'⚠️ ಎಚ್ಚರಿಕೆಗಳು', lowMoistureAlert:'⚠️ ಕಡಿಮೆ ತೇವಾಂಶ — SENSOR-01: 24.1%',
+    irrigateSoon:'ಶೀಘ್ರದಲ್ಲೇ ನೀರಾವರಿ ಮಾಡಿ · 06 ಮಾರ್ 2026',
+    highMoistureAlert:'⚠️ ಹೆಚ್ಚಿನ ತೇವಾಂಶ — SENSOR-01: 83.7%',
+    checkDrainage:'ನೀರು ಬಸಿಯುವಿಕೆ ಪರಿಶೀಲಿಸಿ · 04 ಮಾರ್ 2026',
+    simulate:'🧪 ಸೆನ್ಸರ್ ರೀಡಿಂಗ್ ಅನುಕರಿಸಿ', sensorId:'ಸೆನ್ಸರ್ ID',
+    moisturePct:'ತೇವಾಂಶ %', tempC:'ತಾಪಮಾನ °C', postReading:'ರೀಡಿಂಗ್ ಪೋಸ್ಟ್ ಮಾಡಿ',
+    cottonFarm:'ನಿಮ್ಮ ಹತ್ತಿ ಫಾರ್ಮ್ ನಿರ್ವಹಿಸಿ',
+    marketplace:'ಮಾರ್ಕೆಟ್‌ಪ್ಲೇಸ್', myListings:'ನನ್ನ ಖರೀದಿ ಪಟ್ಟಿಗಳು',
+    listingsDesc:'ನೀವು ಖರೀದಿಸಲು ಬಯಸುವದನ್ನು ಪೋಸ್ಟ್ ಮಾಡಿ',
+    activeListings:'ಸಕ್ರಿಯ ಪಟ್ಟಿಗಳು', totalQty:'ಒಟ್ಟು ಪ್ರಮಾಣ',
+    newListing:'ಹೊಸ ಪಟ್ಟಿ', createListing:'ಪಟ್ಟಿ ರಚಿಸಿ',
+    gradeA:'ಗ್ರೇಡ್ A, ತೇವಾಂಶ <14%', active:'ಸಕ್ರಿಯ', edit:'ಸಂಪಾದಿಸಿ', delete:'ಅಳಿಸಿ',
+    sendMessage:'ಸಂದೇಶ ಕಳುಹಿಸಿ', toLabel:'ಗೆ', subject:'ವಿಷಯ',
+    messageLabel:'ಸಂದೇಶ', sendBtn:'ಕಳುಹಿಸಿ',
+    sixEntries:'6 ಖರ್ಚು ನಮೂದುಗಳು', feature1:'ರಚನಾತ್ಮಕ ಬೆಳೆ ಜ್ಞಾನ ಗ್ರಂಥಾಲಯ',
+    feature2:'ಖರ್ಚು ಮತ್ತು ಲಾಭ ಟ್ರ್ಯಾಕಿಂಗ್', feature3:'ನೈಜ ಸಮಯ ಮಣ್ಣಿನ ತೇವಾಂಶ ಸೆನ್ಸರ್',
+    feature4:'ರೈತರನ್ನು ಖರೀದಿದಾರರೊಂದಿಗೆ ಸಂಪರ್ಕಿಸಿ',
+    deleted:'ಅಳಿಸಲಾಗಿದೆ', editOpened:'ಸಂಪಾದನಾ ಫಾರ್ಮ್ ತೆರೆಯಿತು!', expenseAdded:'ಖರ್ಚು ಸೇರಿಸಲಾಗಿದೆ!',
+    listingCreated:'ಪಟ್ಟಿ ರಚಿಸಲಾಗಿದೆ!', msgSent:'ಸಂದೇಶ ಕಳುಹಿಸಲಾಗಿದೆ!',
+    welcomeBack:'ಮತ್ತೆ ಸ್ವಾಗತ', loggedOut:'ಯಶಸ್ವಿಯಾಗಿ ಲಾಗ್ ಔಟ್ ಆಯಿತು',
+    accountCreated:'ಖಾತೆ ರಚಿಸಲಾಗಿದೆ! ಸ್ವಾಗತ',
+    invalidLogin:'ತಪ್ಪಾದ ಇಮೇಲ್ ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್.', emptyLogin:'ದಯವಿಟ್ಟು ಇಮೇಲ್ ಮತ್ತು ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.',
+    selectRoleErr:'ಒಂದು ಪಾತ್ರ ಆಯ್ಕೆ ಮಾಡಿ.', nameRequired:'ಪೂರ್ಣ ಹೆಸರು ಅಗತ್ಯ.',
+    emailRequired:'ಇಮೇಲ್ ಅಗತ್ಯ.', passwordTooShort:'ಪಾಸ್‌ವರ್ಡ್ ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳಾಗಿರಬೇಕು.',
+    emailExists:'ಇಮೇಲ್ ಈಗಾಗಲೇ ನೋಂದಾಯಿಸಲಾಗಿದೆ.',
+    lowAlertMsg:'⚠ ಕಡಿಮೆ ತೇವಾಂಶ ಎಚ್ಚರಿಕೆ', highAlertMsg:'⚠ ಹೆಚ್ಚಿನ ತೇವಾಂಶ ಎಚ್ಚರಿಕೆ',
+    optimalPosted:'✓ ರೀಡಿಂಗ್ ಪೋಸ್ಟ್ ಮಾಡಲಾಗಿದೆ — ಸೂಕ್ತ',
+    studiedCrops:'ನೀವು ಕಲಿತಿದ್ದೀರಿ', cropsSuffix:'ಬೆಳೆ(ಗಳು):', learningModules:'📖 ಕಲಿಕಾ ಮಾಡ್ಯೂಲ್‌ಗಳು',
+  },
+  te: {
+    loginTitle:'తిరిగి స్వాగతం', loginSubtitle:'మీ AgriHelper ఖాతాలోకి సైన్ ఇన్ చేయండి',
+    emailLabel:'ఇమెయిల్ చిరునామా', passwordLabel:'పాస్‌వర్డ్', signInBtn:'సైన్ ఇన్',
+    noAccount:'ఖాతా లేదా?', createFree:'ఉచితంగా సృష్టించండి',
+    haveAccount:'ఇప్పటికే ఖాతా ఉందా?',
+    demoTitle:'🚀 త్వరిత డెమో', demoNote:'అన్ని డెమో పాస్‌వర్డ్‌లు: demo123',
+    registerTagline1:'చేరండి', registerTagline2:'కమ్యూనిటీలో',
+    registerSub:'మీ పాత్రను ఎంచుకోండి.',
+    createAccount:'ఖాతా సృష్టించండి', selectRole:'ప్రారంభించడానికి మీ పాత్ర ఎంచుకోండి',
+    rolelearner:'నేర్చుకునేవారు', rolefarmer:'రైతు', rolepremium:'ప్రీమియం రైతు', rolebuyer:'కొనుగోలుదారు',
+    learnerdesc:'పంట జ్ఞానాన్ని బ్రౌజ్ చేయండి', farmerdesc:'పంటలు & ఆర్థికాలను ట్రాక్ చేయండి',
+    premiumdesc:'సెన్సార్ + అన్ని రైతు ఫీచర్‌లు', buyerdesc:'కొనుగోలు జాబితాలను పోస్ట్ చేయండి',
+    fullName:'పూర్తి పేరు *', phone:'ఫోన్', location:'స్థలం',
+    cropDetails:'🌱 పంట వివరాలు', cropName:'పంట పేరు *', variety:'రకం',
+    landArea:'భూమి (ఎకరాలు)', sowingDate:'విత్తన తేదీ', acres:'ఎకరాలు', harvest:'కోత',
+    logout:'లాగ్ అవుట్', learningNav:'నేర్చుకోవడం', farmNav:'పొలం',
+    cropLibrary:'పంట జ్ఞాన గ్రంథాలయం', cropLibraryDesc:'వృద్ధి కాలం, రకాలు మరియు సిఫారసులను తెలుసుకోవడానికి పంటను ఎంచుకోండి.',
+    myProgress:'నా పురోగతి', progressDesc:'మీరు అన్వేషించిన పంటలు.',
+    progressEmpty:'నేర్చుకోవడం ప్రారంభించడానికి ఒక పంట కార్డ్ క్లిక్ చేయండి.', backBtn:'వెనక్కి',
+    days:'రోజులు',
+    cropRice:'వరి', cropRiceDesc:'వరద పొలాలలో పెరిగే ధాన్యం.',
+    cropWheat:'గోధుమ', cropWheatDesc:'శీతాకాల ధాన్యం, ప్రధాన ఆహార పంట.',
+    cropTomato:'టమాట', cropTomatoDesc:'వేసవి పండు, అధిక వాణిజ్య విలువ.',
+    cropCotton:'పత్తి', cropCottonDesc:'దీర్ఘ వేసవి కాలం అవసరమయ్యే ఫైబర్ పంట.',
+    cropMaize:'మొక్కజొన్న', cropMaizeDesc:'ఆహారం, దాణా మరియు పరిశ్రమకు ధాన్యం.',
+    overview:'అవలోకనం', expenses:'ఖర్చులు', financials:'ఆర్థికం',
+    findBuyers:'కొనుగోలుదారులను కనుగొనండి', messages:'సందేశాలు',
+    farmOverviewDesc:'మీ పొలం ఒక్క చూపులో',
+    totalInvestment:'మొత్తం పెట్టుబడి', expectedRevenue:'ఆశించిన ఆదాయం',
+    expectedProfit:'ఆశించిన లాభం', crop:'పంట', farmProfile:'🌱 పొలం ప్రొఫైల్',
+    suggestion:'💡 సూచన', suggestionText:'₹31,750 లాభం (ROI 65.8%)కి తయారుగా ఉన్నారు. నీటిపారుదల ఖర్చు (₹20,400) పెట్టుబడిలో 42% — తదుపరి సీజన్‌లో సోలార్ పంపు పరిగణించండి.',
+    expenseTracker:'ఖర్చు ట్రాకర్', expenseTrackerDesc:'అన్ని పొలం ఇన్‌పుట్ కొనుగోళ్ళను నమోదు చేయండి',
+    addExpense:'ఖర్చు జోడించండి', date:'తేదీ', category:'వర్గం', item:'వస్తువు',
+    qty:'పరిమాణం', unitPrice:'యూనిట్ ధర', total:'మొత్తం',
+    catSeeds:'విత్తనాలు', catFertilizer:'ఎరువు', catPesticide:'పురుగుమందు',
+    catLabour:'కూలీ', catIrrigation:'నీటిపారుదల',
+    financialAnalysis:'ఆర్థిక విశ్లేషణ',
+    findBuyersDesc:'నమోదిత కొనుగోలుదారుల క్రియాశీల జాబితాలు',
+    contact:'సంప్రదించండి', inbox:'ఇన్‌బాక్స్', sent:'పంపిన', new:'కొత్త',
+    noSentMessages:'పంపిన సందేశాలు లేవు.', msgSubject1:'Re: బాస్మతి వరి లభ్యత',
+    msgBody1:'నమస్కారం, మేము 10 టన్నుల గ్రేడ్ A బాస్మతి వెతుకుతున్నాం…',
+    soilSensor:'మట్టి తేమ సెన్సార్', sensorDesc:'తక్షణ డేటా మరియు స్వయంచాలిత హెచ్చరికలు',
+    liveReadings:'తక్షణ రీడింగ్‌లు', moisture:'తేమ', temperature:'ఉష్ణోగ్రత',
+    lastReading:'చివరి రీడింగ్', optimalZone:'సరైన జోన్ (30–80%)',
+    optimalMoisture:'✓ సరైన తేమ స్థాయి', optimalLabel:'✓ సరైనది',
+    alerts:'⚠️ హెచ్చరికలు', lowMoistureAlert:'⚠️ తక్కువ తేమ — SENSOR-01: 24.1%',
+    irrigateSoon:'త్వరలో నీటిపారుదల చేయండి · 06 మార్ 2026',
+    highMoistureAlert:'⚠️ అధిక తేమ — SENSOR-01: 83.7%',
+    checkDrainage:'నీటి వినియోగం తనిఖీ చేయండి · 04 మార్ 2026',
+    simulate:'🧪 సెన్సార్ రీడింగ్ సిమ్యులేట్ చేయండి', sensorId:'సెన్సార్ ID',
+    moisturePct:'తేమ %', tempC:'ఉష్ణోగ్రత °C', postReading:'రీడింగ్ పోస్ట్ చేయండి',
+    cottonFarm:'మీ పత్తి పొలాన్ని నిర్వహించండి',
+    marketplace:'మార్కెట్‌ప్లేస్', myListings:'నా కొనుగోలు జాబితాలు',
+    listingsDesc:'మీరు కొనుగోలు చేయాలనుకుంటున్నది పోస్ట్ చేయండి',
+    activeListings:'క్రియాశీల జాబితాలు', totalQty:'మొత్తం పరిమాణం',
+    newListing:'కొత్త జాబితా', createListing:'జాబితా సృష్టించండి',
+    gradeA:'గ్రేడ్ A, తేమ <14%', active:'క్రియాశీలంగా', edit:'సవరించండి', delete:'తొలగించండి',
+    sendMessage:'సందేశం పంపండి', toLabel:'కి', subject:'విషయం',
+    messageLabel:'సందేశం', sendBtn:'పంపండి',
+    sixEntries:'6 ఖర్చు నమోదులు', feature1:'నిర్మాణాత్మక పంట జ్ఞాన గ్రంథాలయం',
+    feature2:'ఖర్చు & లాభ ట్రాకింగ్', feature3:'తక్షణ మట్టి తేమ సెన్సార్',
+    feature4:'రైతులను కొనుగోలుదారులతో అనుసంధానించండి',
+    deleted:'తొలగించబడింది', editOpened:'సవరణ ఫారమ్ తెరవబడింది!', expenseAdded:'ఖర్చు జోడించబడింది!',
+    listingCreated:'జాబితా సృష్టించబడింది!', msgSent:'సందేశం పంపబడింది!',
+    welcomeBack:'తిరిగి స్వాగతం', loggedOut:'విజయవంతంగా లాగ్ అవుట్ అయ్యారు',
+    accountCreated:'ఖాతా సృష్టించబడింది! స్వాగతం',
+    invalidLogin:'చెల్లని ఇమెయిల్ లేదా పాస్‌వర్డ్.', emptyLogin:'దయచేసి ఇమెయిల్ మరియు పాస్‌వర్డ్ నమోదు చేయండి.',
+    selectRoleErr:'ఒక పాత్ర ఎంచుకోండి.', nameRequired:'పూర్తి పేరు అవసరం.',
+    emailRequired:'ఇమెయిల్ అవసరం.', passwordTooShort:'పాస్‌వర్డ్ కనీసం 6 అక్షరాలు ఉండాలి.',
+    emailExists:'ఇమెయిల్ ఇప్పటికే నమోదు చేయబడింది.',
+    lowAlertMsg:'⚠ తక్కువ తేమ హెచ్చరిక', highAlertMsg:'⚠ అధిక తేమ హెచ్చరిక',
+    optimalPosted:'✓ రీడింగ్ పోస్ట్ చేయబడింది — సరైనది',
+    studiedCrops:'మీరు నేర్చుకున్నారు', cropsSuffix:'పంట(లు):', learningModules:'📖 నేర్చుకోవడం మాడ్యూల్‌లు',
+  },
+  hi: {
+    loginTitle:'वापस स्वागत है', loginSubtitle:'अपने AgriHelper खाते में साइन इन करें',
+    emailLabel:'ईमेल पता', passwordLabel:'पासवर्ड', signInBtn:'साइन इन',
+    noAccount:'खाता नहीं है?', createFree:'मुफ्त में बनाएं',
+    haveAccount:'पहले से खाता है?',
+    demoTitle:'🚀 त्वरित डेमो — क्लिक करें', demoNote:'सभी डेमो पासवर्ड: demo123',
+    registerTagline1:'जुड़ें', registerTagline2:'समुदाय',
+    registerSub:'अपनी भूमिका चुनें और यात्रा शुरू करें।',
+    createAccount:'खाता बनाएं', selectRole:'शुरू करने के लिए अपनी भूमिका चुनें',
+    rolelearner:'सीखने वाला', rolefarmer:'किसान', rolepremium:'प्रीमियम किसान', rolebuyer:'खरीदार',
+    learnerdesc:'फसल ज्ञान देखें', farmerdesc:'फसलें और वित्त ट्रैक करें',
+    premiumdesc:'सेंसर + सभी किसान सुविधाएं', buyerdesc:'खरीद सूचियां पोस्ट करें',
+    fullName:'पूरा नाम *', phone:'फोन', location:'स्थान',
+    cropDetails:'🌱 फसल विवरण', cropName:'फसल का नाम *', variety:'किस्म',
+    landArea:'भूमि (एकड़)', sowingDate:'बुवाई तिथि', acres:'एकड़', harvest:'कटाई',
+    logout:'लॉग आउट', learningNav:'सीखना', farmNav:'खेत',
+    cropLibrary:'फसल ज्ञान पुस्तकालय', cropLibraryDesc:'विकास समयरेखा, किस्मों और सिफारिशों को जानने के लिए फसल चुनें।',
+    myProgress:'मेरी प्रगति', progressDesc:'आपने जो फसलें देखी हैं।',
+    progressEmpty:'सीखना शुरू करने के लिए फसल कार्ड पर क्लिक करें।', backBtn:'वापस',
+    days:'दिन',
+    cropRice:'धान', cropRiceDesc:'जलमग्न खेतों में उगाया जाने वाला अनाज।',
+    cropWheat:'गेहूं', cropWheatDesc:'ठंडे मौसम का अनाज, प्रमुख खाद्य फसल।',
+    cropTomato:'टमाटर', cropTomatoDesc:'गर्म मौसम का फल, उच्च व्यापारिक मूल्य।',
+    cropCotton:'कपास', cropCottonDesc:'लंबे गर्म मौसम की आवश्यकता वाली रेशा फसल।',
+    cropMaize:'मक्का', cropMaizeDesc:'भोजन, चारा और उद्योग के लिए बहुमुखी अनाज।',
+    overview:'अवलोकन', expenses:'खर्च', financials:'वित्त',
+    findBuyers:'खरीदार खोजें', messages:'संदेश',
+    farmOverviewDesc:'एक नजर में आपका खेत',
+    totalInvestment:'कुल निवेश', expectedRevenue:'अपेक्षित आय',
+    expectedProfit:'अपेक्षित लाभ', crop:'फसल', farmProfile:'🌱 खेत प्रोफ़ाइल',
+    suggestion:'💡 सुझाव', suggestionText:'₹31,750 लाभ (ROI 65.8%) के लिए तैयार हैं। सिंचाई लागत (₹20,400) निवेश का 42% है — अगले सीज़न में सोलर पंप पर विचार करें।',
+    expenseTracker:'खर्च ट्रैकर', expenseTrackerDesc:'सभी खेत इनपुट खरीदारी दर्ज करें',
+    addExpense:'खर्च जोड़ें', date:'तिथि', category:'श्रेणी', item:'वस्तु',
+    qty:'मात्रा', unitPrice:'इकाई मूल्य', total:'कुल',
+    catSeeds:'बीज', catFertilizer:'उर्वरक', catPesticide:'कीटनाशक',
+    catLabour:'मजदूरी', catIrrigation:'सिंचाई',
+    financialAnalysis:'वित्तीय विश्लेषण',
+    findBuyersDesc:'पंजीकृत खरीदारों की सक्रिय सूचियां',
+    contact:'संपर्क', inbox:'इनबॉक्स', sent:'भेजे', new:'नया',
+    noSentMessages:'कोई भेजा हुआ संदेश नहीं।', msgSubject1:'Re: बासमती चावल उपलब्धता',
+    msgBody1:'नमस्ते, हम 10 टन ग्रेड A बासमती की तलाश कर रहे हैं…',
+    soilSensor:'मिट्टी नमी सेंसर', sensorDesc:'वास्तविक समय डेटा और स्वचालित अलर्ट',
+    liveReadings:'लाइव रीडिंग', moisture:'नमी', temperature:'तापमान',
+    lastReading:'अंतिम रीडिंग', optimalZone:'इष्टतम क्षेत्र (30–80%)',
+    optimalMoisture:'✓ इष्टतम नमी स्तर', optimalLabel:'✓ इष्टतम',
+    alerts:'⚠️ अलर्ट', lowMoistureAlert:'⚠️ कम नमी — SENSOR-01: 24.1%',
+    irrigateSoon:'जल्द सिंचाई करें · 06 मार्च 2026',
+    highMoistureAlert:'⚠️ अधिक नमी — SENSOR-01: 83.7%',
+    checkDrainage:'जल निकासी जांचें · 04 मार्च 2026',
+    simulate:'🧪 सेंसर रीडिंग सिमुलेट करें', sensorId:'सेंसर ID',
+    moisturePct:'नमी %', tempC:'तापमान °C', postReading:'रीडिंग पोस्ट करें',
+    cottonFarm:'अपने कपास खेत का प्रबंधन करें',
+    marketplace:'बाज़ार', myListings:'मेरी खरीद सूचियां',
+    listingsDesc:'जो खरीदना चाहते हैं वह पोस्ट करें — किसान आपसे संपर्क करेंगे',
+    activeListings:'सक्रिय सूचियां', totalQty:'कुल मात्रा',
+    newListing:'नई सूची', createListing:'सूची बनाएं',
+    gradeA:'ग्रेड A, नमी <14%', active:'सक्रिय', edit:'संपादित', delete:'हटाएं',
+    sendMessage:'संदेश भेजें', toLabel:'को', subject:'विषय',
+    messageLabel:'संदेश', sendBtn:'भेजें',
+    sixEntries:'6 खर्च प्रविष्टियां', feature1:'संरचित फसल ज्ञान पुस्तकालय',
+    feature2:'खर्च और लाभ ट्रैकिंग', feature3:'वास्तविक समय मिट्टी नमी सेंसर',
+    feature4:'किसानों को खरीदारों से जोड़ें',
+    deleted:'हटाया गया', editOpened:'संपादन फ़ॉर्म खुला!', expenseAdded:'खर्च जोड़ा गया!',
+    listingCreated:'सूची बनाई गई!', msgSent:'संदेश भेजा गया!',
+    welcomeBack:'वापस स्वागत है', loggedOut:'सफलतापूर्वक लॉग आउट',
+    accountCreated:'खाता बनाया गया! स्वागत है',
+    invalidLogin:'गलत ईमेल या पासवर्ड।', emptyLogin:'कृपया ईमेल और पासवर्ड दर्ज करें।',
+    selectRoleErr:'कृपया एक भूमिका चुनें।', nameRequired:'पूरा नाम आवश्यक है।',
+    emailRequired:'ईमेल आवश्यक है।', passwordTooShort:'पासवर्ड कम से कम 6 अक्षर होना चाहिए।',
+    emailExists:'ईमेल पहले से पंजीकृत है।',
+    lowAlertMsg:'⚠ कम नमी अलर्ट', highAlertMsg:'⚠ अधिक नमी अलर्ट',
+    optimalPosted:'✓ रीडिंग पोस्ट की गई — इष्टतम',
+    studiedCrops:'आपने पढ़ा', cropsSuffix:'फसल(ें):', learningModules:'📖 सीखने के मॉड्यूल',
+  }
+};
+
+// ══════════════════════════════════════════════════
+// APP STATE
+// ══════════════════════════════════════════════════
+let currentLang = 'en';
+const DEMO = {
+  'learner@demo.com':  { pw:'demo123', role:'learner',        name:'Priya Krishnan' },
+  'farmer@demo.com':   { pw:'demo123', role:'farmer',         name:'Ravi Kumar' },
+  'premium@demo.com':  { pw:'demo123', role:'premium_farmer', name:'Suresh Patel' },
+  'buyer@demo.com':    { pw:'demo123', role:'buyer',          name:'GrainTraders Pvt Ltd' },
+};
+let users = { ...DEMO };
+let session = null;
+let selectedRole = '';
+let viewedCrops = [];
+
+// ══════════════════════════════════════════════════
+// TRANSLATION ENGINE
+// ══════════════════════════════════════════════════
+function t(key) { return (I18N[currentLang] || I18N.en)[key] || I18N.en[key] || key; }
+
+function applyTranslations() {
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    el.textContent = t(key);
+  });
+  // Update all lang dropdowns
+  buildAllDropdowns();
+  updateLangButtons();
+}
+
+function buildAllDropdowns() {
+  const ddIds = ['auth-lang-dropdown','reg-lang-dropdown','l-lang-dropdown','f-lang-dropdown','p-lang-dropdown','b-lang-dropdown'];
+  ddIds.forEach(id => {
+    const dd = document.getElementById(id);
+    if (!dd) return;
+    dd.innerHTML = LANGS.map(l => `
+      <div class="lang-option ${l.code===currentLang?'active':''}" onclick="setLang('${l.code}')">
+        <span class="lf">${l.flag}</span>
+        <span class="ln">${l.label}</span>
+        <span class="lnative">${l.native}</span>
+      </div>`).join('');
+  });
+}
+
+function updateLangButtons() {
+  const lang = LANGS.find(l=>l.code===currentLang);
+  if (!lang) return;
+  [
+    ['auth-lang-flag','auth-lang-label'],
+    ['reg-lang-flag','reg-lang-label'],
+    ['l-lang-flag','l-lang-label'],
+    ['f-lang-flag','f-lang-label'],
+    ['p-lang-flag','p-lang-label'],
+    ['b-lang-flag','b-lang-label'],
+  ].forEach(([fId,lId])=>{
+    const f=document.getElementById(fId); const l=document.getElementById(lId);
+    if(f) f.textContent=lang.flag;
+    if(l) l.textContent=lang.code.toUpperCase();
+  });
+}
+
+function setLang(code) {
+  currentLang = code;
+  applyTranslations();
+  // Close all dropdowns
+  document.querySelectorAll('.lang-dropdown').forEach(d => d.classList.remove('open'));
+  toast(LANGS.find(l=>l.code===code).label + ' ' + (code==='en'?'selected':'भाषा चुनी / மொழி தேர்ந்தெடுக்கப்பட்டது'));
+}
+
+function toggleLangDropdown(btn) {
+  const dd = btn.nextElementSibling;
+  const wasOpen = dd.classList.contains('open');
+  document.querySelectorAll('.lang-dropdown').forEach(d => d.classList.remove('open'));
+  if (!wasOpen) dd.classList.add('open');
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.lang-selector')) {
+    document.querySelectorAll('.lang-dropdown').forEach(d => d.classList.remove('open'));
+  }
+  if (e.target.classList.contains('modal-backdrop')) e.target.classList.remove('open');
+});
+
+// ══════════════════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════════════════
+function goTo(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ══════════════════════════════════════════════════
+// AUTH
+// ══════════════════════════════════════════════════
+function fillLogin(email, pw) {
+  document.getElementById('login-email').value    = email;
+  document.getElementById('login-password').value = pw;
+}
+
+function doLogin() {
+  const email = document.getElementById('login-email').value.trim().toLowerCase();
+  const pw    = document.getElementById('login-password').value;
+  const err   = document.getElementById('login-error');
+  err.style.display = 'none';
+  if (!email || !pw) { showErr(err, t('emptyLogin')); return; }
+  const u = users[email];
+  if (!u || u.pw !== pw) { showErr(err, t('invalidLogin')); return; }
+  session = { email, role: u.role, name: u.name };
+  setUserInfo(u.name, u.role);
+  goTo('screen-' + u.role);
+  toast(t('welcomeBack') + ', ' + u.name.split(' ')[0] + '! 👋');
+}
+
+function doLogout() {
+  session = null;
+  document.getElementById('login-email').value    = '';
+  document.getElementById('login-password').value = '';
+  document.getElementById('login-error').style.display = 'none';
+  goTo('screen-login');
+  toast(t('loggedOut'), 'warning');
+}
+
+function showErr(el, msg) { el.textContent = msg; el.style.display = 'flex'; }
+
+function setUserInfo(name, role) {
+  const initials = name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  const avatars  = { learner:'l-avatar', farmer:'f-avatar', premium_farmer:'p-avatar', buyer:'b-avatar' };
+  const names    = { learner:'l-name',   farmer:'f-name',   premium_farmer:'p-name',   buyer:'b-name'   };
+  const welcomes = { farmer:'f-welcome', premium_farmer:'p-welcome' };
+  const av=document.getElementById(avatars[role]); if(av) av.textContent=initials;
+  const nm=document.getElementById(names[role]);   if(nm) nm.textContent=name;
+  const wl=document.getElementById(welcomes[role]);if(wl) wl.textContent=t('overview')+', '+name.split(' ')[0]+'!';
+}
+
+// ══════════════════════════════════════════════════
+// REGISTER
+// ══════════════════════════════════════════════════
+function selectRole(el) {
+  document.querySelectorAll('.role-opt').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedRole = el.dataset.role;
+  document.getElementById('farmer-extra').classList.toggle(
+    'show', selectedRole==='farmer'||selectedRole==='premium_farmer'
+  );
+}
+
+function doRegister() {
+  const err   = document.getElementById('reg-error');
+  err.style.display = 'none';
+  const name  = document.getElementById('reg-name').value.trim();
+  const email = document.getElementById('reg-email').value.trim().toLowerCase();
+  const pw    = document.getElementById('reg-password').value;
+  if (!selectedRole) { showErr(err, t('selectRoleErr')); return; }
+  if (!name)         { showErr(err, t('nameRequired')); return; }
+  if (!email)        { showErr(err, t('emailRequired')); return; }
+  if (pw.length < 6) { showErr(err, t('passwordTooShort')); return; }
+  if (users[email])  { showErr(err, t('emailExists')); return; }
+  users[email] = { pw, role: selectedRole, name };
+  session = { email, role: selectedRole, name };
+  setUserInfo(name, selectedRole);
+  goTo('screen-' + selectedRole);
+  toast(t('accountCreated') + ' ' + name.split(' ')[0] + '! 🎉');
+}
+
+// ══════════════════════════════════════════════════
+// SECTION SWITCHER
+// ══════════════════════════════════════════════════
+function switchSec(screenId, sectionKey, link) {
+  const sc = document.getElementById('screen-' + screenId);
+  sc.querySelectorAll('.dash-section').forEach(s => s.classList.remove('active'));
+  sc.querySelectorAll('.sidebar nav a').forEach(a => a.classList.remove('active'));
+  const sec = document.getElementById(screenId + '-' + sectionKey);
+  if (sec) sec.classList.add('active');
+  if (link) link.classList.add('active');
+}
+
+// ══════════════════════════════════════════════════
+// CROP DETAIL
+// ══════════════════════════════════════════════════
+const cropDB = {
+  rice:   { nameKey:'cropRice',   icon:'🌾', tl:'90-150', descKey:'cropRiceDesc',   mods:[{nk:'Introduction to Rice Farming',bk:'Rice passes through germination, tillering, panicle initiation, flowering, and grain filling.'},{nk:'Land Preparation & Nursery',bk:'Puddle field to 15-20 cm. Transplant 21-25 day seedlings at 20×15 cm spacing.'},{nk:'Water Management',bk:'Maintain 5 cm flood until two weeks before harvest. Alternate wetting and drying reduces water use by 30%.'},{nk:'Pest & Disease Management',bk:'Key pests: stem borer, leaf folder, BPH. Key diseases: blast, sheath blight.'}] },
+  wheat:  { nameKey:'cropWheat',  icon:'🌿', tl:'100-130',descKey:'cropWheatDesc',  mods:[{nk:'Introduction to Wheat',bk:'Wheat passes through germination, tillering, jointing, heading, and grain-fill over ~120 days.'},{nk:'Sowing & Establishment',bk:'Seed rate 100 kg/ha. Row spacing 22.5 cm. Timely sowing (Nov 1–15) is critical.'},{nk:'Nutrient Management',bk:'NPK at 120:60:40 kg/ha. Split N: 50% basal, 25% CRI, 25% heading.'}] },
+  tomato: { nameKey:'cropTomato', icon:'🍅', tl:'60-85',  descKey:'cropTomatoDesc', mods:[{nk:'Nursery & Transplanting',bk:'Raise seedlings for 25-30 days. Transplant at 60×45 cm. Water immediately.'},{nk:'Staking & Pruning',bk:'Stake indeterminate varieties at 30 cm. Remove suckers weekly.'}] },
+  cotton: { nameKey:'cropCotton', icon:'☁️', tl:'150-180',descKey:'cropCottonDesc', mods:[{nk:'Seed & Planting',bk:'Use certified Bt Cotton. Plant at 90×60 cm after last frost.'},{nk:'Bollworm Management',bk:'Monitor with pheromone traps. Manage secondary pests separately.'}] },
+  maize:  { nameKey:'cropMaize',  icon:'🌽', tl:'90-120', descKey:'cropMaizeDesc',  mods:[{nk:'Land & Planting',bk:'Plant at 60×20 cm. Seed rate 20-25 kg/ha. Apply FYM 10 t/ha.'},{nk:'Irrigation',bk:'Critical stages: knee-high, tasselling, silk emergence.'}] },
+};
+
+function showCrop(key) {
+  const c = cropDB[key]; if (!c) return;
+  const cropName = t(c.nameKey);
+  if (!viewedCrops.includes(cropName)) { viewedCrops.push(cropName); renderProgress(); }
+  document.getElementById('crop-detail-content').innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+      <span style="font-size:2.5rem">${c.icon}</span>
+      <div><h2 style="font-family:var(--font-display);font-size:1.5rem;color:var(--green-900)">${cropName}</h2>
+      <span class="badge badge-green">⏱ ${c.tl} ${t('days')}</span></div>
+    </div>
+    <p style="color:var(--grey-600);margin-bottom:20px">${t(c.descKey)}</p>
+    <div style="font-family:var(--font-display);font-size:1.05rem;color:var(--green-900);font-weight:600;margin-bottom:12px">${t('learningModules')}</div>
+    ${c.mods.map((m,i)=>`
+      <div class="chapter-card">
+        <div class="chapter-header" onclick="this.nextElementSibling.classList.toggle('open')">
+          <div class="ch-num">${i+1}</div>
+          <div class="ch-title">${m.nk}</div>
+          <span>▾</span>
+        </div>
+        <div class="chapter-body">${m.bk}</div>
+      </div>`).join('')}
+  `;
+  document.getElementById('crop-detail').style.display = 'block';
+  document.getElementById('crop-detail').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+function hideCrop() {
+  document.getElementById('crop-detail').style.display = 'none';
+  window.scrollTo(0,0);
+}
+
+function renderProgress() {
+  const el = document.getElementById('progress-card');
+  el.innerHTML = viewedCrops.length
+    ? `<p style="margin-bottom:12px;color:var(--grey-600);font-size:.88rem">${t('studiedCrops')} <strong>${viewedCrops.length}</strong> ${t('cropsSuffix')}</p><div style="display:flex;flex-wrap:wrap;gap:6px">${viewedCrops.map(c=>`<span class="badge badge-green">${c}</span>`).join('')}</div>`
+    : `<div class="empty-state"><div class="ei">🎯</div><p>${t('progressEmpty')}</p></div>`;
+}
+
+// ══════════════════════════════════════════════════
+// SENSOR SIMULATOR
+// ══════════════════════════════════════════════════
+function simulateReading() {
+  const m = parseFloat(document.getElementById('sim-moisture').value);
+  if (isNaN(m)) { toast(t('moisturePct'),'error'); return; }
+  const fill  = document.getElementById('gauge-fill');
+  const label = document.getElementById('gauge-label');
+  fill.style.width = Math.min(m,100) + '%';
+  if (m < 30) {
+    fill.style.background = 'linear-gradient(90deg,#e67e22,#f39c12)';
+    label.textContent = t('lowMoistureAlert');
+    toast(t('lowAlertMsg') + ': ' + m + '%', 'warning');
+  } else if (m > 80) {
+    fill.style.background = 'linear-gradient(90deg,#2980b9,#3498db)';
+    label.textContent = t('highMoistureAlert');
+    toast(t('highAlertMsg') + ': ' + m + '%', 'warning');
+  } else {
+    fill.style.background = 'linear-gradient(90deg,var(--green-500),var(--green-400))';
+    label.textContent = t('optimalMoisture');
+    toast(t('optimalPosted') + ' (' + m + '%)');
+  }
+}
+
+// ══════════════════════════════════════════════════
+// MODALS
+// ══════════════════════════════════════════════════
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ══════════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════════
+function toast(msg, type='success') {
+  const c = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  el.className = 'toast' + (type!=='success' ? ' '+type : '');
+  el.textContent = msg;
+  c.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+// ══════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════
+document.addEventListener('keydown', e => {
+  if (e.key==='Enter' && document.getElementById('screen-login').classList.contains('active')) doLogin();
+});
+
+// Build dropdowns and apply default translations
+applyTranslations();
+</script>
+</body>
+</html>
